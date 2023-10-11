@@ -13,11 +13,11 @@ MonoBehaviour:
   m_Name: PhotonServerSettings
   m_EditorClassIdentifier: 
   AppSettings:
-    AppIdRealtime: 51f8264d-8bb3-4a1a-9bd2-3d3861621b4c
+    AppIdRealtime: a9ba91ab-4c73-4ab3-958e-77d2edb2470b
     AppIdFusion: 
     AppIdChat: 
-    AppIdVoice: 647cecd4-c450-453a-aa43-9600f2ce5fb5
-    AppVersion: 
+    AppIdVoice: 03f246b6-03fb-4728-8bf5-53c77b21a5e0
+    AppVersion: 0.1.1
     UseNameServer: 1
     FixedRegion: 
     Server: 
@@ -29,7 +29,7 @@ MonoBehaviour:
     EnableLobbyStatistics: 0
     NetworkLogging: 1
   DevRegion: 
-  PunLogging: 0
+  PunLogging: 2
   EnableSupportLogger: 0
   RunInBackground: 1
   StartInOfflineMode: 0

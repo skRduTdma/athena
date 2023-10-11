@@ -245,12 +245,14 @@ namespace Oculus.Avatar2
         {
             if (!OvrAvatarEntitlement.AccessTokenIsValid())
             {
+                Debug.Log("XXX Token is not valid");
                 OvrAvatarLog.LogError($"Cannot LoadUser until a valid Access Token is set.", logScope, this);
                 return;
             }
 
             if (_userId == 0)
             {
+                Debug.Log("XXX Cannot LoadUser until User Id is set");
                 OvrAvatarLog.LogError("Cannot LoadUser until User Id is set.", logScope, this);
                 return;
             }
@@ -273,6 +275,7 @@ namespace Oculus.Avatar2
 
             if (result == CAPI.ovrAvatar2Result.Pending)
             {
+                Debug.Log("XXX Loaded user ID {_userId} onto entity {entityId}");
                 OvrAvatarLog.LogDebug($"Loaded user ID {_userId} onto entity {entityId}", logScope, this);
                 ClearFailedLoadState();
                 IsPendingCdnAvatar = true;

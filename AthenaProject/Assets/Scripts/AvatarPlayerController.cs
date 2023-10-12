@@ -9,10 +9,8 @@ using Photon.Realtime;
 
 public class AvatarPlayerController : MonoBehaviourPunCallbacks
 {
-    public UInt64 _userId = 0;
     public string appId;
     public string sampleAvatar = "sampleAvatar";
-    //public StreamingAvatar _streamingAvatar;
 
     public GameObject playerGo;
     public GameObject playerPrefab;
@@ -70,28 +68,8 @@ public class AvatarPlayerController : MonoBehaviourPunCallbacks
 
             yield return null;
         }
-
-        // user ID == 0 means we want to load logged in user avatar from CDN
-        if (_userId == 0)
-        {
-            ConnectToServer();
-            // Get User ID
-            bool getUserIdComplete = false;
-            Users.GetLoggedInUser().OnComplete(message =>
-            {
-                if (!message.IsError)
-                {
-                    _userId = message.Data.ID;
-                    //_streamingAvatar.gameObject.SetActive(true);
-                    //_streamingAvatar.StartAvatar(this);
-                }
-                else
-                {
-                    var e = message.GetError();
-                    OvrAvatarLog.LogError($"Error loading CDN avatar: {e.Message}. Falling back to local avatar", sampleAvatar);
-                }
-            });
-        }
+        
+        ConnectToServer();
     }
 
     public void ConnectToServer()
@@ -147,8 +125,7 @@ public class AvatarPlayerController : MonoBehaviourPunCallbacks
     private void SpawnPlayer()
     {
         Debug.Log("XXX SpawnPlayer");
-        object[] userIdInt64 = new object[1] { Convert.ToInt64(_userId) };
-        playerGo = PhotonNetwork.Instantiate(playerPrefab.name, startRigTransform.position, startRigTransform.rotation, 0, userIdInt64);
+        playerGo = PhotonNetwork.Instantiate(playerPrefab.name, startRigTransform.position, startRigTransform.rotation);
         startRigTransform.gameObject.SetActive(false);
     }
 }

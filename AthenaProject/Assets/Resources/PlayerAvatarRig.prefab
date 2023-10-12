@@ -265,7 +265,19 @@ MonoBehaviour:
       m_Calls: []
   OnUserAvatarLoadedEvent:
     m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 1199009810777314848}
+        m_TargetAssemblyTypeName: StreamingAvatar, Assembly-CSharp
+        m_MethodName: AvatarCreated
+        m_Mode: 1
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
   PreTeardownEvent:
     m_PersistentCalls:
       m_Calls: []
@@ -277,6 +289,8 @@ MonoBehaviour:
   _hidden: 0
   useRenderLods: 1
   _isLocal: 1
+  mainCamera: {fileID: 1199009809696669613}
+  avatarBytes: 
 --- !u!114 &1199009810777314849
 MonoBehaviour:
   m_ObjectHideFlags: 0

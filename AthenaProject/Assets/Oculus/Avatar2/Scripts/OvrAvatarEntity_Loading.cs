@@ -275,7 +275,7 @@ namespace Oculus.Avatar2
 
             if (result == CAPI.ovrAvatar2Result.Pending)
             {
-                Debug.Log("XXX Loaded user ID {_userId} onto entity {entityId}");
+                Debug.Log($"XXX Loaded user ID {_userId} onto entity {entityId}");
                 OvrAvatarLog.LogDebug($"Loaded user ID {_userId} onto entity {entityId}", logScope, this);
                 ClearFailedLoadState();
                 IsPendingCdnAvatar = true;
@@ -283,6 +283,7 @@ namespace Oculus.Avatar2
             }
             else
             {
+                Debug.Log($"XXX Loaded Failed {_userId}");
                 OvrAvatarLog.LogError($"LoadUser Failed: {result}", logScope, this);
                 IsPendingCdnAvatar = false;
                 // TODO: This is good in theory, but it conflicts w/ rendering logic

@@ -6,53 +6,46 @@ using Photon.Pun;
 using System;
 using Oculus.Platform;
 
-public class StreamingAvatar : OvrAvatarEntity
+public class EJAvatarManager : OvrAvatarEntity
 {
-    private AvatarPlayerController playerController;
-    PhotonView view;
-
+    private PhotonView view;
     public GameObject mainCamera;
-    WaitForSeconds waitTime = new WaitForSeconds(.08f);
+    private WaitForSeconds waitTime = new WaitForSeconds(.08f);
     public byte[] avatarBytes;
+    // ulong _userId; // This is from the OvrAvatarEntity class do not define here
 
     protected override void Awake()
     {
-        // Getting User ID
-        Users.GetLoggedInUser().OnComplete(message =>
-        {
-            if (!message.IsError)
-            {
-                _userId = message.Data.ID;
-                Debug.Log("XXX User ID " + _userId.ToString());
-
-                // AFter getting ID load the avatar appearance
-                StartLoadingAvatar();
-                base.Awake();
-            }
-            else
-            {
-                var e = message.GetError();
-                OvrAvatarLog.LogError($"Error loading CDN avatar: {e.Message}. Falling back to local avatar");
-            }
-        });
+        view = GetComponent<PhotonView>();
+        Debug.Log($"XXX Awake yet not initiating");
+    }
+    
+    internal void InitiateAfterFetchingUserId(ulong userId)
+    {
+        _userId = userId;
+        Debug.Log($"XXX InitiateAfterFetchingUserId");
+        StartLoadingAvatar(view.IsMine);
+        base.Awake();
     }
 
-    public void StartLoadingAvatar()
+    public void StartLoadingAvatar(bool isLocal)
     {
-        // Avatar view for streaming
-        view = GetComponent<PhotonView>();
-        if (view.IsMine)
+        Debug.Log($"XXX StartLoadingAvatar IsLocal: {isLocal}");
+
+        // Set features based on whether the avatar is local or remote
+        _creationInfo.features = isLocal ?
+            Oculus.Avatar2.CAPI.ovrAvatar2EntityFeatures.Preset_Default :
+            Oculus.Avatar2.CAPI.ovrAvatar2EntityFeatures.Preset_Remote;
+
+        if (isLocal)
         {
             SetIsLocal(true);
-            _creationInfo.features = Oculus.Avatar2.CAPI.ovrAvatar2EntityFeatures.Preset_Default;
             SetBodyTracking(FindObjectOfType<SampleInputManager>());
             SetLipSync(FindObjectOfType<OvrAvatarLipSyncContext>());
         }
         else
         {
             SetIsLocal(false);
-            _creationInfo.features = Oculus.Avatar2.CAPI.ovrAvatar2EntityFeatures.Preset_Remote;
-            // May need to care
             mainCamera.SetActive(false);
         }
 
@@ -61,9 +54,9 @@ public class StreamingAvatar : OvrAvatarEntity
 
     IEnumerator LoadAvatarWithId()
     {
+        Debug.Log($"XXX LoadAvatarWithId _userId: {_userId}");
         var hasAvatarRequest = OvrAvatarManager.Instance.UserHasAvatarAsync(_userId);
         while (!hasAvatarRequest.IsCompleted) { yield return null; }
-        
         LoadUser();
     }
 

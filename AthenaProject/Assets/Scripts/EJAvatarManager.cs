@@ -5,6 +5,8 @@ using UnityEngine;
 using Photon.Pun;
 using System;
 using Oculus.Platform;
+using Photon.Voice.PUN;
+using Photon.Voice.Unity;
 
 public class EJAvatarManager : OvrAvatarEntity
 {
@@ -42,11 +44,21 @@ public class EJAvatarManager : OvrAvatarEntity
             SetIsLocal(true);
             SetBodyTracking(FindObjectOfType<SampleInputManager>());
             SetLipSync(FindObjectOfType<OvrAvatarLipSyncContext>());
+
+            // Add Photon Voice components
+            var photonVoiceView = gameObject.AddComponent<PhotonVoiceView>();
+            var recorder = gameObject.AddComponent<Recorder>();
+            var speaker = gameObject.AddComponent<Speaker>();
+
+            recorder.TransmitEnabled = true;
+            recorder.SamplingRate = POpusCodec.Enums.SamplingRate.Sampling48000;
         }
         else
         {
             SetIsLocal(false);
             mainCamera.SetActive(false);
+            gameObject.AddComponent<PhotonVoiceView>();
+            gameObject.AddComponent<Speaker>();
         }
 
         StartCoroutine(LoadAvatarWithId());

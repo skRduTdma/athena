@@ -5,6 +5,7 @@ using Oculus.Avatar2;
 using Photon.Pun;
 using Photon.Realtime;
 using System;
+using System.Collections.Generic;
 
 public class EJChatRoomManager : MonoBehaviourPunCallbacks
 {
@@ -15,6 +16,21 @@ public class EJChatRoomManager : MonoBehaviourPunCallbacks
     public int playerNum;
     public Transform[] playerSpawnPoints = new Transform[3];
     public bool serverBool;
+    private string localDeviceType;
+
+    private Dictionary<string, string> questToRift = new Dictionary<string, string>
+    {
+        {"7029027260462921", "5869914539778225"},
+        {"7133568729987433", "6651169064965211"},
+        {"6235306766569953", "6986317341420862"}
+    };
+
+    private Dictionary<string, string> riftToQuest = new Dictionary<string, string>
+    {
+        {"5869914539778225", "7029027260462921"},
+        {"6651169064965211", "7133568729987433"},
+        {"6986317341420862", "6235306766569953"}
+    };
 
     private void Awake()
     {
@@ -122,6 +138,7 @@ public class EJChatRoomManager : MonoBehaviourPunCallbacks
             {
                 ulong _userId = message.Data.ID;
                 Debug.Log("XXX User ID " + _userId.ToString());
+                localDeviceType = riftToQuest.ContainsKey(_userId.ToString()) ? "Rift" : "Quest";
 
                 // Set the User ID with a unique key based on player number
                 ExitGames.Client.Photon.Hashtable props = new ExitGames.Client.Photon.Hashtable
@@ -181,6 +198,7 @@ public class EJChatRoomManager : MonoBehaviourPunCallbacks
             if (player.CustomProperties.ContainsKey("UserId"))
             {
                 string userIdStr = player.CustomProperties["UserId"] as string;
+                userIdStr = ConvertUserIdByDeviceType(userIdStr);
                 if (ulong.TryParse(userIdStr, out ulong userId))
                 {
                     Debug.Log("XXX New Player's User ID: " + userId);
@@ -224,5 +242,22 @@ public class EJChatRoomManager : MonoBehaviourPunCallbacks
             }
         }
         return null; // Not found
+    }
+
+    public string ConvertUserIdByDeviceType(string userId)
+    {
+        Debug.Log("XXX localDeviceType: " + localDeviceType);
+        if (localDeviceType == "Quest" && riftToQuest.ContainsKey(userId))
+        {
+            Debug.Log("XXX riftToQuest: " + riftToQuest[userId]);
+            return riftToQuest[userId];
+        }
+        else if (localDeviceType == "Rift" && questToRift.ContainsKey(userId))
+        {
+            Debug.Log("XXX questToRift: " + questToRift[userId]);
+            return questToRift[userId];
+        }
+
+        return userId;
     }
 }

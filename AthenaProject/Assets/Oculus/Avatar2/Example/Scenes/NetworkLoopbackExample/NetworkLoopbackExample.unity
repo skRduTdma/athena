@@ -678,10 +678,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2a416ac8447105344ae332664f5f1854, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _userId: 0
-  appId: d25eccaccb982900d9ce602a5a129d00
   sampleAvatar: sampleAvatar
-  playerGo: {fileID: 0}
   playerPrefab: {fileID: 1199009809224586502, guid: 46f8efdee899a5e47bec817fc714058d, type: 3}
   startRigTransform: {fileID: 625919963}
   playerNum: 0

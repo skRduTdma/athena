@@ -14,7 +14,9 @@ public class EJAvatarManager : OvrAvatarEntity
     public GameObject mainCamera;
     private WaitForSeconds waitTime = new WaitForSeconds(.08f);
     public byte[] avatarBytes;
-    // ulong _userId; // This is from the OvrAvatarEntity class do not define here
+    /* Followings are from OvrAvatarEntity; Do not define again */
+    // ulong _userId;
+    // protected CAPI.ovrAvatar2EntityViewFlags _activeView;
 
     protected override void Awake()
     {
@@ -35,12 +37,9 @@ public class EJAvatarManager : OvrAvatarEntity
         Debug.Log($"XXX StartLoadingAvatar IsLocal: {isLocal}");
 
         // Set features based on whether the avatar is local or remote
-        _creationInfo.features = isLocal ?
-            Oculus.Avatar2.CAPI.ovrAvatar2EntityFeatures.Preset_Default :
-            Oculus.Avatar2.CAPI.ovrAvatar2EntityFeatures.Preset_Remote;
-
         if (isLocal)
         {
+            _creationInfo.features = Oculus.Avatar2.CAPI.ovrAvatar2EntityFeatures.Preset_Default;
             SetIsLocal(true);
             SetBodyTracking(FindObjectOfType<SampleInputManager>());
             SetLipSync(FindObjectOfType<OvrAvatarLipSyncContext>());
@@ -55,6 +54,8 @@ public class EJAvatarManager : OvrAvatarEntity
         }
         else
         {
+            _creationInfo.features = Oculus.Avatar2.CAPI.ovrAvatar2EntityFeatures.Preset_Remote;
+            _activeView = Oculus.Avatar2.CAPI.ovrAvatar2EntityViewFlags.ThirdPerson;
             SetIsLocal(false);
             mainCamera.SetActive(false);
             gameObject.AddComponent<PhotonVoiceView>();

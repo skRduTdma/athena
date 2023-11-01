@@ -164,6 +164,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: LipSyncInput
       objectReference: {fileID: 0}
+    - target: {fileID: 2430523750807860354, guid: c019572605bc29e42b3ed5a058599618, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 2430523750807860366, guid: c019572605bc29e42b3ed5a058599618, type: 3}
       propertyPath: m_RootOrder
       value: 2
@@ -687,7 +691,6 @@ MonoBehaviour:
   - {fileID: 1106821241}
   - {fileID: 47450859}
   - {fileID: 1971719231}
-  serverBool: 0
 --- !u!4 &1197905629
 Transform:
   m_ObjectHideFlags: 0

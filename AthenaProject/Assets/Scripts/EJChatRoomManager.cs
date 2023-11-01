@@ -15,7 +15,6 @@ public class EJChatRoomManager : MonoBehaviourPunCallbacks
     public Transform startRigTransform;
     public int playerNum;
     public Transform[] playerSpawnPoints = new Transform[3];
-    public bool serverBool;
     private string localDeviceType;
 
     private Dictionary<string, string> questToRift = new Dictionary<string, string>
@@ -112,7 +111,6 @@ public class EJChatRoomManager : MonoBehaviourPunCallbacks
     {
         Debug.Log("XXX OnCreatedRoom");
         base.OnCreatedRoom();
-        serverBool = true;
     }
 
     // Called when the local player successfully joined the room

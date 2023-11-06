@@ -5,6 +5,7 @@ using System.Net.Http;
 using System.Threading.Tasks;
 using System.Collections.Generic;
 using Photon.Voice.Unity;
+using System.Text;
 
 [RequireComponent(typeof(Recorder))]
 [DisallowMultipleComponent]
@@ -13,6 +14,14 @@ public class EJTransmitOutgoingAudio : VoiceComponent
     private const int ChunkSize = 800; // The size of audio data chunks to send
     private List<float> currentChunk = new List<float>(ChunkSize);
     private HttpClient client = new HttpClient();
+    private string userId;
+
+    public void Init(ulong userId)
+    {
+        string userIdString = userId.ToString();
+        this.userId = userIdString.Substring(0, 4);
+        Debug.Log($"XXX EJTransmitOutgoingAudio Init userId : {this.userId}");
+    }
 
     // Called when a PhotonVoice is created and ready
     private void PhotonVoiceCreated(PhotonVoiceCreatedParams photonVoiceCreatedParams)
@@ -42,31 +51,33 @@ public class EJTransmitOutgoingAudio : VoiceComponent
 
             // Send chunk to server when we have enough data
             Debug.Log("XXX Sending audio chunk."); // Debugging line
-            Task.Run(() => SendAudioChunkToServer(chunkToSend));
+            Task.Run(() => SendAudioChunkToServer(chunkToSend, this.userId));
 
             // Clear the current chunk so we can start filling it up again
             currentChunk.Clear();
         }
     }
 
-    // Method to send an audio data chunk to the server
-    private async Task SendAudioChunkToServer(float[] chunk)
+    // Method to send an audio data chunk and userId to the server
+    private async Task SendAudioChunkToServer(float[] chunk, string userId)
     {
         try
         {
             byte[] chunkBytes = FloatArrayToByteArray(chunk);
-            ByteArrayContent byteContent = new ByteArrayContent(chunkBytes);
-            byteContent.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("audio/raw");
 
-            HttpResponseMessage response = await client.PostAsync(EJConfig.serverURL + "upload_audio", byteContent);
+            AudioData data = new AudioData { UserId = userId, AudioChunk = Convert.ToBase64String(chunkBytes) };
+            string jsonContent = JsonUtility.ToJson(data);
+            StringContent stringContent = new StringContent(jsonContent, Encoding.UTF8, "application/json");
+
+            HttpResponseMessage response = await client.PostAsync(EJConfig.serverURL + "/upload_audio", stringContent);
             response.EnsureSuccessStatusCode();
 
             string responseBody = await response.Content.ReadAsStringAsync();
-            Debug.Log($"XXX Audio chunk successfully sent to server. Response: {responseBody}");
+            Debug.Log($"XXX Audio chunk and userId successfully sent to server. Response: {responseBody}");
         }
         catch (Exception e)
         {
-            Debug.LogError($"XXX Error sending audio chunk: {e.Message}");
+            Debug.LogError($"XXX Error sending audio chunk and userId: {e.Message}");
         }
     }
 

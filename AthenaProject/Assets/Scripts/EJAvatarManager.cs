@@ -48,7 +48,8 @@ public class EJAvatarManager : OvrAvatarEntity
             var photonVoiceView = gameObject.AddComponent<PhotonVoiceView>();
             var recorder = gameObject.AddComponent<Recorder>();
             var speaker = gameObject.AddComponent<Speaker>();
-            gameObject.AddComponent<EJTransmitOutgoingAudio>();
+            var transmission = gameObject.AddComponent<EJTransmitOutgoingAudio>();
+            transmission.Init(_userId);
 
             recorder.TransmitEnabled = true;
             recorder.SamplingRate = POpusCodec.Enums.SamplingRate.Sampling48000;

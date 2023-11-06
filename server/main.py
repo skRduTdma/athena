@@ -26,7 +26,9 @@ class AudioData(BaseModel):
     Timestamp: int = Field(..., alias='Timestamp')
 
 audio_data_buffer = np.array([], dtype=np.float32)  # Buffer to accumulate audio data
-last_save_time = time.time()  # Track the last save time
+
+# Initialize a dictionary to hold the audio buffers for each user
+audio_buffers = {}
 
 def get_recent_conversation_directory(current_timestamp: int):
     # Get all conversation directories
@@ -69,45 +71,57 @@ def get_file_path(user_id: str, timestamp: int) -> str:
         logger.error(f"An error occurred while creating file path: {e}")
         raise
 
+# Function to append audio data to the user's buffer
+def append_to_audio_buffer(user_id: str, audio_data_chunk: bytes):
+    if user_id not in audio_buffers:
+        # If this is the first chunk of audio from this user, create a new buffer
+        audio_buffers[user_id] = np.array([], dtype=np.float32)
+        audio_buffers[user_id + '_last_save'] = time.time()
+    
+    # Convert the audio data chunk to an array and append it to the user's buffer
+    audio_array = np.frombuffer(audio_data_chunk, dtype=np.float32)
+    audio_buffers[user_id] = np.concatenate((audio_buffers[user_id], audio_array))
+
+# Function to process and clear the buffer
+def process_audio_buffer(user_id: str):
+    # Scale the floating-point audio data to the full range of 16-bit PCM for this user
+    scaled_audio_array = np.int16((audio_buffers[user_id] + 1.0) * 32767.5 - 32768)
+
+    # Create an audio segment with the scaled array
+    audio_segment = AudioSegment(
+        scaled_audio_array.tobytes(),
+        frame_rate=48000,
+        sample_width=2,
+        channels=1
+    )
+    last_save_time = audio_buffers[user_id + '_last_save']
+    file_path = get_file_path(user_id, last_save_time)
+    audio_segment.export(file_path, format="wav")
+    logger.warning(f'Processed audio data and saved as {file_path}')
+    
+    # Reset the buffer and update the last save time for this user
+    audio_buffers[user_id] = np.array([], dtype=np.float32)
+
 @app.post("/upload_audio")
 async def upload_audio(audio_data: AudioData):
-    logger.warning('Received upload request')
-    global audio_data_buffer, last_save_time
-
     try:
         # Decode the Base64 audio chunk back to binary
         raw_data = base64.b64decode(audio_data.AudioChunk)
-        audio_array = np.frombuffer(raw_data, dtype=np.float32)
         
-        # Append new audio data to the buffer
-        audio_data_buffer = np.concatenate((audio_data_buffer, audio_array))
+        # Append new audio data to the user's buffer
+        append_to_audio_buffer(audio_data.UserId, raw_data)
 
+        # Check if it's time to process the buffer
         current_time = time.time()
-        if current_time - last_save_time >= RECORD_INTERVAL:  # Check if it's time to save
-            # Scale the floating-point audio data to the full range of 16-bit PCM
-            scaled_audio_array = np.int16((audio_data_buffer + 1.0) * 32767.5 - 32768)
-
-            # Create an audio segment with the scaled array
-            audio_segment = AudioSegment(
-                scaled_audio_array.tobytes(),
-                frame_rate=48000,
-                sample_width=2,  # 16-bit PCM
-                channels=1  # Mono channel
-            )
-
-            timestamp = audio_data.Timestamp / 1000 # Convert to seconds
-            # Get the full path to save the audio file
-            file_path = get_file_path(audio_data.UserId, timestamp)
-            audio_segment.export(file_path, format="wav")
-            logger.warning(f'Processed audio data and saved as {file_path}')
-            
-            # Reset the buffer and update the last save time
-            audio_data_buffer = np.array([], dtype=np.float32)
-            last_save_time = current_time
-
-            return {"message": f"Audio data processed and saved as {file_path}"}
+        
+        if current_time - audio_buffers.get(audio_data.UserId+'_last_save', 0) >= RECORD_INTERVAL:
+            # It's time to process the buffer for this user
+            process_audio_buffer(audio_data.UserId)
+            audio_buffers[audio_data.UserId+'_last_save'] = current_time
+            # Return some response
+            return {"message": "Audio data processed."}
         else:
-            # Acknowledge the received data, but do not save yet
+            # Acknowledge the received data, but do not process yet
             return {"message": "Audio data received and buffered; awaiting next interval."}
     except Exception as e:
         logger.error(f"An error occurred: {e}")

@@ -64,8 +64,14 @@ public class EJTransmitOutgoingAudio : VoiceComponent
         try
         {
             byte[] chunkBytes = FloatArrayToByteArray(chunk);
+            long timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(); // Get current UTC timestamp in milliseconds
 
-            AudioData data = new AudioData { UserId = userId, AudioChunk = Convert.ToBase64String(chunkBytes) };
+            AudioData data = new AudioData
+            {
+                UserId = userId,
+                AudioChunk = Convert.ToBase64String(chunkBytes),
+                Timestamp = timestamp
+            };
             string jsonContent = JsonUtility.ToJson(data);
             StringContent stringContent = new StringContent(jsonContent, Encoding.UTF8, "application/json");
 
@@ -77,7 +83,7 @@ public class EJTransmitOutgoingAudio : VoiceComponent
         }
         catch (Exception e)
         {
-            Debug.LogError($"XXX Error sending audio chunk and userId: {e.Message}");
+            Debug.LogError($"XXX Error sending audio chunk, userId, and timestamp: {e.Message}");
         }
     }
 

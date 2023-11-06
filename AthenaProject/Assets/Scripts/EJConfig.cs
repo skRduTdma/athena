@@ -10,4 +10,5 @@ public class AudioData
 {
     public string UserId;
     public string AudioChunk;
+    public long Timestamp; // Unix timestamp in milliseconds
 }

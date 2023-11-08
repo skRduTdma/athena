@@ -1,12 +1,18 @@
+import os
+import re
 from google.cloud import speech
 
 class STTManager:
     def __init__(self):
         self.client = speech.SpeechClient()
 
-    def transcribe_audio(self, audio_file_dir):
-        with open(audio_file_dir, "rb") as audio_file:
+    def transcribe_audio(self, audio_file_path):
+        # Extract user ID and timestamp from the file path
+        user_id, timestamp = self.extract_details_from_path(audio_file_path)
+        
+        with open(audio_file_path, "rb") as audio_file:
             audio_content = audio_file.read()
+        
         audio = speech.RecognitionAudio(content=audio_content)
         config = speech.RecognitionConfig(
             encoding=speech.RecognitionConfig.AudioEncoding.LINEAR16,
@@ -16,4 +22,19 @@ class STTManager:
 
         response = self.client.recognize(config=config, audio=audio)
         transcript = " ".join(result.alternatives[0].transcript for result in response.results)
-        return transcript
+        
+        return {
+            "timestamp": timestamp,
+            "user_id": user_id,
+            "transcript": transcript
+        }
+    
+    def extract_details_from_path(self, path):
+        # Regex to match the pattern "user_id/timestamp" in the file path
+        match = re.search(r'(\d+)/audio_(\d+_\d+)\.wav$', path)
+        if match:
+            user_id = match.group(1)
+            timestamp = match.group(2)
+            return user_id, timestamp
+        else:
+            raise ValueError("File path does not contain the expected user_id/timestamp pattern.")

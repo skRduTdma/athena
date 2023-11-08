@@ -1,3 +1,5 @@
 audio_data/
 __pycache__/
 audio_*.wav
+.ipynb_checkpoints/
+*.ipynb

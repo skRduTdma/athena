@@ -1,4 +1,5 @@
 import os
+import json
 import time
 import base64
 import logging
@@ -10,8 +11,15 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel, Field
+from stt_manager import STTManager
+from llm_manager import LLMManager
 
 app = FastAPI()
+with open('credentials.json') as f:
+    credential = json.load(f)
+stt_manager = STTManager()
+llm_manager = LLMManager(api_key=credential['openai_api_key'])
+
 CONVERSATION_INTERVAL = 15 * 60  # 15 minutes in seconds
 RECORD_INTERVAL = 10  # Record interval in seconds
 AUDIO_DATA_PATH = "./audio_data"

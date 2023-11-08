@@ -2,12 +2,13 @@ import os
 import json
 import time
 import base64
+import asyncio
 import logging
 import numpy as np
 from pathlib import Path
 from datetime import datetime
 from pydub import AudioSegment
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request, BackgroundTasks
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel, Field
@@ -15,18 +16,23 @@ from stt_manager import STTManager
 from llm_manager import LLMManager
 
 app = FastAPI()
-with open('credentials.json') as f:
+with open('credential.json') as f:
     credential = json.load(f)
-stt_manager = STTManager()
-llm_manager = LLMManager(api_key=credential['openai_api_key'])
-
-CONVERSATION_INTERVAL = 15 * 60  # 15 minutes in seconds
-RECORD_INTERVAL = 10  # Record interval in seconds
-AUDIO_DATA_PATH = "./audio_data"
 
 # Configure logging
 logging.basicConfig(level=logging.WARNING)
 logger = logging.getLogger(__name__)
+
+stt_manager = STTManager()
+llm_manager = LLMManager(api_key=credential['openai_api_key'])
+
+# Define the path for the log file
+SUMMARY_LOG = "summary_log.txt"
+REDWHITE_LOG = "redwhite_log.txt"
+TRANSCRIPT_LOG = "transcript_log.txt"
+CONVERSATION_INTERVAL = 15 * 60  # 15 minutes in seconds
+RECORD_INTERVAL = 10  # Record interval in seconds
+AUDIO_DATA_PATH = "./audio_data"
 
 class AudioData(BaseModel):
     UserId: str = Field(..., alias='UserId')
@@ -109,6 +115,32 @@ def process_audio_buffer(user_id: str):
     
     # Reset the buffer and update the last save time for this user
     audio_buffers[user_id] = np.array([], dtype=np.float32)
+
+    logger.warning("file_path: "+file_path)
+    transcription = stt_manager.transcribe_audio(file_path)
+    append_log_with_timestamp(TRANSCRIPT_LOG, f"{transcription}")
+    llm_manager.put_dialogue(str(transcription))
+
+# New function to append logs with a timestamp
+def append_log_with_timestamp(LOG_NAME, message: str):
+    with open(LOG_NAME, "a", encoding='utf-8') as log_file:
+        # Write the current timestamp and the message to the log file
+        log_file.write(f"{datetime.now().strftime('%Y-%m-%d %H:%M:%S')} - {message}\n")
+
+async def get_redwhite_periodically():
+    while True:
+        logger.warning("Period Checking")
+        await asyncio.sleep(10)  # Wait for 10 seconds before the next call
+        summary_response = llm_manager.get_summary()
+        redwhite_response = llm_manager.get_redwhite()
+
+        # Log the response with the new logging function
+        append_log_with_timestamp(SUMMARY_LOG, f"{summary_response}")
+        append_log_with_timestamp(REDWHITE_LOG, f"{redwhite_response}")
+
+@app.on_event("startup")
+async def startup_event():
+    asyncio.create_task(get_redwhite_periodically())
 
 @app.post("/upload_audio")
 async def upload_audio(audio_data: AudioData):

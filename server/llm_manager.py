@@ -14,6 +14,8 @@ class LLMManager:
         self.api_key = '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' #delete later
         self.response_redwhite = ""
         self.response_summary = ""
+        self.thread_redwhite = None
+        self.thread_summary = None
 
         prompt = PromptTemplate(
             input_variables=["chat_history_redwhite", "human_input"], template=tem_redwhite
@@ -47,7 +49,7 @@ class LLMManager:
         self.response_redwhite=self.llm_chain_redwhite.predict(human_input=dialogue)
 
     def get_redwhite(self, ):
-        if not self.response_redwhite :
+        if not self.response_redwhite and self.thread_redwhite:
             self.thread_redwhite.join()
         return self.response_redwhite
     
@@ -55,7 +57,7 @@ class LLMManager:
         self.response_summary=self.llm_chain_summary.predict(human_input=dialogue)
 
     def get_summary(self, ):
-        if not self.response_summary :
+        if not self.response_summary and self.thread_summary:
             self.thread_summary.join()
         return self.response_summary
         

@@ -1,4 +1,5 @@
 import openai
+import threading
 from langchain.chains import LLMChain
 from langchain.chat_models import ChatOpenAI
 from langchain.memory import ConversationBufferMemory
@@ -26,6 +27,10 @@ class LLMManager:
         )
 
     def put_dialogue(self, dialogue):
+        thread = threading.Thread(target=self.put_redwhite, args=(dialogue,))
+        thread.start()
+
+    def put_redwhite(self, dialogue):
         self.response_redwhite=self.llm_chain.predict(human_input=dialogue)
 
     def get_redwhite(self, ):

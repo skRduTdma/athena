@@ -1,6 +1,7 @@
 import openai
 import threading
 from langchain.chains import LLMChain
+from langchain.llms import OpenAI
 from langchain.chat_models import ChatOpenAI
 from langchain.memory import ConversationBufferMemory
 from langchain.prompts import PromptTemplate
@@ -11,28 +12,50 @@ class LLMManager:
         openai.api_key = api_key
         self.api_key = api_key
         self.api_key = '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' #delete later
-
-        template_redwhite = tem_redwhite
+        self.response_redwhite = ""
+        self.response_summary = ""
 
         prompt = PromptTemplate(
-            input_variables=["chat_history_redwhite", "human_input"], template=template_redwhite
+            input_variables=["chat_history_redwhite", "human_input"], template=tem_redwhite
+        )
+        memory = ConversationBufferMemory(memory_key="chat_history_redwhite")
+        llm = ChatOpenAI(openai_api_key = self.api_key)
+        self.llm_chain_redwhite = LLMChain(
+            llm=llm,
+            prompt=prompt,
+            memory=memory,
         )
 
-        memory = ConversationBufferMemory(memory_key="chat_history_redwhite")
-
-        self.llm_chain = LLMChain(
-            llm=ChatOpenAI(openai_api_key = api_key),
+        prompt = PromptTemplate(
+            input_variables=["chat_history_summary", "human_input"], template=tem_summary
+        )
+        memory = ConversationBufferMemory(memory_key="chat_history_summary")
+        llm = ChatOpenAI(openai_api_key = self.api_key)
+        self.llm_chain_summary = LLMChain(
+            llm=llm,
             prompt=prompt,
             memory=memory,
         )
 
     def put_dialogue(self, dialogue):
-        thread = threading.Thread(target=self.put_redwhite, args=(dialogue,))
-        thread.start()
+        self.thread_redwhite = threading.Thread(target=self.put_redwhite, args=(dialogue,))
+        self.thread_redwhite.start()
+        self.thread_summary = threading.Thread(target=self.put_summary, args=(dialogue,))
+        self.thread_summary.start()
 
     def put_redwhite(self, dialogue):
-        self.response_redwhite=self.llm_chain.predict(human_input=dialogue)
+        self.response_redwhite=self.llm_chain_redwhite.predict(human_input=dialogue)
 
     def get_redwhite(self, ):
+        if not self.response_redwhite :
+            self.thread_redwhite.join()
         return self.response_redwhite
+    
+    def put_summary(self, dialogue):
+        self.response_summary=self.llm_chain_summary.predict(human_input=dialogue)
+
+    def get_summary(self, ):
+        if not self.response_summary :
+            self.thread_summary.join()
+        return self.response_summary
         

@@ -1,10 +1,17 @@
 import os
 import re
+import json
+import whisper
+import requests
 from google.cloud import speech
 
 class STTManager:
     def __init__(self):
         self.client = speech.SpeechClient()
+        # Load the model / if not using whisper, just remove the script
+        self.whisper_model = whisper.load_model("base")
+        with open('credential.json') as f:
+            self.credential = json.load(f)
 
     def transcribe_audio(self, audio_file_path):
         # Extract user ID and timestamp from the file path
@@ -29,6 +36,49 @@ class STTManager:
             "transcript": transcript
         }
     
+    def transcribe_audio_google(self, audio_file_path):
+        return self.transcribe_audio(audio_file_path)
+    
+    def transcribe_audio_whisper(self, audio_file_path):
+        # Transcribe the audio
+        result = self.whisper_model.transcribe(audio_file_path, language='ko')
+
+        # Extract user ID and timestamp from the file path
+        user_id, timestamp = self.extract_details_from_path(audio_file_path)
+
+        # Return the result in a similar format
+        return {
+            "timestamp": timestamp,
+            "user_id": user_id,
+            "transcript": result['text']
+        }
+    
+    def transcribe_audio_clova(self, audio_file_path):
+        # Naver API URL
+        url = "https://naveropenapi.apigw.ntruss.com/recog/v1/stt?lang=Kor"
+        headers = {
+            "Content-Type": "application/octet-stream",
+            "X-NCP-APIGW-API-KEY-ID": self.credential['clova_client_id'],
+            "X-NCP-APIGW-API-KEY": self.credential['clova_client_secret'],
+        }
+
+        # Read audio file
+        with open(audio_file_path, "rb") as audio_file:
+            audio_content = audio_file.read()
+
+        # Make the POST request
+        response = requests.post(url, headers=headers, data=audio_content)
+        result = json.loads(response.text)
+        # Extract user ID and timestamp from the file path
+        user_id, timestamp = self.extract_details_from_path(audio_file_path)
+
+        # Assuming the result's transcript is in result['text']
+        return {
+            "timestamp": timestamp,
+            "user_id": user_id,
+            "transcript": result['text']
+        }
+
     def extract_details_from_path(self, path):
         # Regex to match the pattern "user_id/timestamp" in the file path
         match = re.search(r'conversation_\d+_\d+\\(\d+)\\audio_(\d+_\d+)\.wav$', path)

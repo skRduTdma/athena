@@ -9,7 +9,7 @@ class STTManager:
     def __init__(self):
         self.client = speech.SpeechClient()
         # Load the model / if not using whisper, just remove the script
-        self.whisper_model = whisper.load_model("base")
+        self.whisper_model = whisper.load_model("medium")
         with open('credential.json') as f:
             self.credential = json.load(f)
 
@@ -36,6 +36,41 @@ class STTManager:
             "transcript": transcript
         }
     
+    def transcribe_test(self, service_name, audio_file_path):
+        with open(audio_file_path, "rb") as audio_file:
+            audio_content = audio_file.read()
+
+        if service_name == 'google':
+            audio = speech.RecognitionAudio(content=audio_content)
+            config = speech.RecognitionConfig(
+                encoding=speech.RecognitionConfig.AudioEncoding.LINEAR16,
+                sample_rate_hertz=48000,
+                language_code="ko-KR",
+            )
+
+            response = self.client.recognize(config=config, audio=audio)
+            transcript = " ".join(result.alternatives[0].transcript for result in response.results)
+        elif service_name == 'clova':
+            # Naver API URL
+            url = "https://naveropenapi.apigw.ntruss.com/recog/v1/stt?lang=Kor"
+            headers = {
+                "Content-Type": "application/octet-stream",
+                "X-NCP-APIGW-API-KEY-ID": self.credential['clova_client_id'],
+                "X-NCP-APIGW-API-KEY": self.credential['clova_client_secret'],
+            }
+            
+            # Make the POST request
+            response = requests.post(url, headers=headers, data=audio_content)
+            result = json.loads(response.text)
+            transcript = result['text']
+        
+        elif service_name == 'whisper':
+            result = self.whisper_model.transcribe(audio_file_path, language='ko')
+            transcript = result['text']
+        return {
+            "transcript": transcript
+        }
+
     def transcribe_audio_google(self, audio_file_path):
         return self.transcribe_audio(audio_file_path)
     

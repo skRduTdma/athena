@@ -1,65 +1,61 @@
 import React, { useState, useEffect } from "react";
+import axios from "axios";
 import "./App.css";
+import config from "./config.json";
+
+const CHECK_INTERVAL = 10000; // 10 seconds
+const BACKEND_URL = "http://localhost:" + config.backend_port;
 
 // Header component
 const Header = () => (
   <header className="App-header">
     <h1>Athena</h1>
-    <p>Real-time Discussion Monitoring</p>
+    <p>Creative Group Discussion in VR supported by LLMs</p>
   </header>
 );
 
-// Status component
-const Status = ({ isConnected }) => (
-  <div id="status">
-    HMD Status: {isConnected ? "Connected" : "Disconnected"}
-  </div>
-);
+const Status = ({ userStatuses }) => {
+  const userEntries = Object.entries(userStatuses);
+  const isConnected = userEntries.length > 0;
 
-// WebSocket utility hook
-const useWebSocket = (url, onMessage) => {
-  useEffect(() => {
-    const ws = new WebSocket(url);
-
-    ws.onmessage = (message) => {
-      onMessage(JSON.parse(message.data));
-    };
-
-    return () => {
-      ws.close();
-    };
-  }, [url, onMessage]);
+  return (
+    <div className="status-container">
+      {isConnected ? (
+        userEntries.map(([userId, isConnected]) => (
+          <div key={userId} className="user-status">
+            User {userId} Status: {isConnected ? "Connected" : "Disconnected"}
+          </div>
+        ))
+      ) : (
+        <div className="no-users">No users are currently connected.</div>
+      )}
+    </div>
+  );
 };
 
-// Main App component
 const App = () => {
-  const [isConnected, setConnected] = useState(false);
+  const [userStatuses, setUserStatuses] = useState({});
 
-  // Function to handle messages received from the WebSocket
-  const handleMessage = (data) => {
-    if (data.event === "conversation-started") {
-      console.log("Conversation has started");
-      // Handle conversation started event
-    }
-  };
+  useEffect(() => {
+    const interval = setInterval(() => {
+      axios
+        .get(`${BACKEND_URL}/check_connectivity`)
+        .then((response) => {
+          console.log(response);
+          setUserStatuses(response.data);
+        })
+        .catch((error) => {
+          console.error("Error checking connectivity", error);
+        });
+    }, CHECK_INTERVAL);
 
-  // Establish WebSocket connection
-  useWebSocket("ws://localhost:8484", handleMessage);
-
-  // Function to check HMD connectivity
-  const checkConnectivity = () => {
-    fetch("/api/hmd-connectivity")
-      .then((response) => response.json())
-      .then((data) => {
-        setConnected(data.connected);
-      });
-  };
+    return () => clearInterval(interval);
+  }, []);
 
   return (
     <div className="App">
       <Header />
-      <Status isConnected={isConnected} />
-      <button onClick={checkConnectivity}>Check HMD Connectivity</button>
+      <Status userStatuses={userStatuses} />
     </div>
   );
 };

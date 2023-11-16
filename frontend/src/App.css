@@ -1,18 +1,40 @@
 .App {
   text-align: center;
+  background-color: #f4f4f4; /* Light grey background for the app */
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
 .App-header {
-  background-color: #467d62;
+  background-color: #467d62; /* Dark shade for the header */
   color: white;
   padding: 20px;
+  width: 100%;
 }
 
-#status {
+.status-container {
+  background-color: white; /* Background for status container */
+  border-radius: 10px; /* Rounded corners for the container */
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1); /* Shadow for depth */
   margin: 20px;
+  padding: 20px;
+  width: 80%; /* Width of the status container */
+  max-width: 600px; /* Maximum width */
 }
 
-button {
-  margin: 20px;
-  padding: 10px 20px;
+.user-status {
+  background-color: rgb(171, 206, 186); /* Light blue background for each user status */
+  border: 1px solid #d1d1d1; /* Border for each user status */
+  border-radius: 5px; /* Rounded corners for the user status */
+  padding: 10px;
+  margin: 10px 0;
+  font-family: 'Arial', sans-serif; /* Font for user status */
 }
+
+.no-users {
+  color: #999999; /* Grey text to show no users connected message */
+}
+
+/* Additional styling as needed */

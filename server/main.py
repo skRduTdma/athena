@@ -6,7 +6,7 @@ import asyncio
 import logging
 import numpy as np
 from pathlib import Path
-from datetime import datetime
+from datetime import datetime, timedelta
 from pydub import AudioSegment
 from fastapi import FastAPI, HTTPException, Request, BackgroundTasks
 from fastapi.responses import JSONResponse
@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field
 from stt_manager import STTManager
 from llm_manager import LLMManager
 from fastapi.responses import FileResponse
+from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI()
 with open('credential.json') as f:
@@ -44,6 +45,20 @@ audio_data_buffer = np.array([], dtype=np.float32)  # Buffer to accumulate audio
 
 # Initialize a dictionary to hold the audio buffers for each user
 audio_buffers = {}
+
+# ---------- Frontend ---------- #
+# Configure CORS
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # Allows all origins
+    allow_credentials=True,
+    allow_methods=["*"],  # Allows all methods
+    allow_headers=["*"],  # Allows all headers
+)
+
+# Dictionary to keep track of the last timestamp for each user
+last_active = {}
+TIMEOUT = timedelta(seconds=10)
 
 def get_recent_conversation_directory(current_timestamp: int):
     # Get all conversation directories
@@ -145,6 +160,9 @@ async def startup_event():
 
 @app.post("/upload_audio")
 async def upload_audio(audio_data: AudioData):
+    # Update the last_active time for the user
+    last_active[audio_data.UserId] = datetime.now()
+    return
     try:
         # Decode the Base64 audio chunk back to binary
         raw_data = base64.b64decode(audio_data.AudioChunk)
@@ -172,3 +190,14 @@ async def upload_audio(audio_data: AudioData):
 async def fetch_status_image():
     file_path = 'status_test/radar_sample.png'  # Path to your .png file
     return FileResponse(file_path, media_type='image/png')
+
+# ---------- Frontend ---------- #
+
+@app.get("/check_connectivity")
+def check_connectivity():
+    current_time = datetime.now()
+    statuses = {
+        user_id: (current_time - last_time) < TIMEOUT
+        for user_id, last_time in last_active.items()
+    }
+    return statuses

@@ -1,0 +1,18 @@
+.App {
+  text-align: center;
+}
+
+.App-header {
+  background-color: #467d62;
+  color: white;
+  padding: 20px;
+}
+
+#status {
+  margin: 20px;
+}
+
+button {
+  margin: 20px;
+  padding: 10px 20px;
+}

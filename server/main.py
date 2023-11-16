@@ -14,6 +14,7 @@ from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel, Field
 from stt_manager import STTManager
 from llm_manager import LLMManager
+from fastapi.responses import FileResponse
 
 app = FastAPI()
 with open('credential.json') as f:
@@ -166,3 +167,8 @@ async def upload_audio(audio_data: AudioData):
     except Exception as e:
         logger.error(f"An error occurred: {e}")
         raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/fetch_status_image")
+async def fetch_status_image():
+    file_path = 'status_test/radar_sample.png'  # Path to your .png file
+    return FileResponse(file_path, media_type='image/png')

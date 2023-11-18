@@ -6,3 +6,4 @@ credential.json
 *.ipynb
 *_log.txt
 *_transcript.txt
+test.py

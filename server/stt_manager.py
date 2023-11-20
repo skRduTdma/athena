@@ -30,10 +30,10 @@ class STTManager:
     
     def extract_details_from_path(self, path):
         # Regex to match the pattern "user_id/timestamp" in the file path
-        match = re.search(r'conversation_\d+_\d+\\(\d+)\\audio_(\d+_\d+)\.wav$', path)
+        match = re.search(r'discussion_\d+_\d+\\(\d+)\\audio\\audio_(\d+_\d+)\.wav$', path)
         if match:
             user_id = match.group(1)
             timestamp = match.group(2)
             return user_id, timestamp
         else:
-            raise ValueError("File path does not contain the expected user_id/timestamp pattern.")
+            raise ValueError("File path does not contain the expected user_id/audio/timestamp pattern.")

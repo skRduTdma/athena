@@ -9,3 +9,4 @@ credential.json
 stt_test/
 merged_*/
 status_test/
+test.py

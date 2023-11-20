@@ -36,22 +36,17 @@ class LLMManager:
             else :
                 self.llm_dict[metric]["group"] = MyLLM(api_key, metric, "group")
 
-    def put_dialogue(self, dialogue):
-        for metric in metric_list:
-            if range_dict[metric] == 'ind':
-                for uid in self.uid_list:
+    def put_dialogue(self, dialogue, uid):
+        if uid == 'group':
+            for metric in metric_list:
+                if range_dict[metric] == 'group':
                     self.llm_dict[metric][uid].thread = threading.Thread(target=self.update_inference, args=(dialogue,metric,uid))
                     self.llm_dict[metric][uid].thread.start()
-            else :
-                self.llm_dict[metric]["group"].thread = threading.Thread(target=self.update_inference, args=(dialogue,metric,"group"))
-                self.llm_dict[metric]["group"].thread.start()
-            
-        for metric in metric_list:
-            if range_dict[metric] == 'ind':
-                for uid in self.uid_list:
-                    self.llm_dict[metric][uid].thread.join()
-            else :
-                self.llm_dict[metric]["group"].thread.join()
+        else :
+            for metric in metric_list:
+                if range_dict[metric] == 'ind':
+                    self.llm_dict[metric][uid].thread = threading.Thread(target=self.update_inference, args=(dialogue,metric,uid))
+                    self.llm_dict[metric][uid].thread.start()
 
     def update_inference(self, dialogue, metric, uid):
         self.llm_dict[metric][uid].response=self.llm_dict[metric][uid].llm_chain.predict(human_input=dialogue)

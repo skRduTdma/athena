@@ -1,4 +1,4 @@
-audio_data/
+*_data/
 __pycache__/
 audio_*.wav
 credential.json

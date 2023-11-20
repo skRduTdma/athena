@@ -50,11 +50,11 @@ You have to estimate the dialogue including dialogue you got before.
 There are two criterias which are black and yellow.
 Black means the dialogue has pessimistic percpective.
 Yellow means the dialogue has optimistic percpective.
-Your score's sum has to be 100.
 Give your estimation in given format.
 Don't output anything but score. 
 Be accurate and specific.
 You must print both colors even if one is 0.
+Your score's sum has to be 100.
 
 I give you some format.
 Format : black - 37, yellow - 63

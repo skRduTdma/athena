@@ -1,4 +1,7 @@
-metric_list = ["redwhite","bluegreen","blackyellow","novelty","workability","relevance","contribution","summary"]
+metric_list = ["redwhite","bluegreen","blackyellow","novelty","relevance","workability","contribution","summary"]
+group_graph_list = ["novelty","relevance","workability","contribution"]
+ind_graph_list = ["hat","summary"]
+graph_list = group_graph_list+ind_graph_list
 
 tem_redwhite = """I'll give you a dialogue.
 You have to estimate the dialogue including dialogue you got before.
@@ -64,14 +67,10 @@ Chatbot:
 
 tem_novelty = """I'll give you a dialogue.
 You have to estimate novelty of dialogue including dialogue you got before.
-There are two criterias which are black and yellow.
-Black means the dialogue has pessimistic percpective.
-Yellow means the dialogue has optimistic percpective.
-Your score's sum has to be 100.
+Your score has to be 0 to 100.
 Give your estimation in given format.
 Don't output anything but score. 
 Be accurate and specific.
-You must print both colors even if one is 0.
 
 I give you some format.
 Format : novelty - 63
@@ -82,42 +81,36 @@ Human: {human_input}
 Chatbot:
 """
 
-tem_workability = """I'll give you a dialogue.
-You have to estimate the dialogue including dialogue you got before.
-There are two criterias which are black and yellow.
-Black means the dialogue has pessimistic percpective.
-Yellow means the dialogue has optimistic percpective.
-Your score's sum has to be 100.
+tem_relevance = """I'll give you a dialogue.
+You have to estimate relevance of dialogue including dialogue you got before.
+You should check how relevant it is to the topic.
+Topic is saving water.
+Your score has to be 0 to 100.
 Give your estimation in given format.
 Don't output anything but score. 
 Be accurate and specific.
-You must print both colors even if one is 0.
 
 I give you some format.
-Format : black - 37, yellow - 63
-Format : black - 0, yellow - 100
-
-{chat_history_workability}
+Format : relevance - 63
+Format : relevance - 0
+{chat_history_relevance}
 Human: {human_input}
 Chatbot:
 """
 
-tem_relevance = """I'll give you a dialogue.
-You have to estimate the dialogue including dialogue you got before.
-There are two criterias which are black and yellow.
-Black means the dialogue has pessimistic percpective.
-Yellow means the dialogue has optimistic percpective.
-Your score's sum has to be 100.
+tem_workability = """I'll give you a dialogue.
+You have to estimate workability of dialogue including dialogue you got before.
+Workability means how pragmatic the idea is.
+Your score has to be 0 to 100.
 Give your estimation in given format.
 Don't output anything but score. 
 Be accurate and specific.
-You must print both colors even if one is 0.
 
 I give you some format.
-Format : black - 37, yellow - 63
-Format : black - 0, yellow - 100
+Format : workability - 63
+Format : workability - 0
 
-{chat_history_relevance}
+{chat_history_workability}
 Human: {human_input}
 Chatbot:
 """
@@ -156,3 +149,7 @@ Chatbot:
 tem_dict = {"redwhite":tem_redwhite,"bluegreen":tem_bluegreen,"blackyellow":tem_blackyellow,
             "novelty":tem_novelty,"workability":tem_workability,"relevance":tem_relevance,
             "contribution":tem_contribution,"summary":tem_summary}
+
+range_dict = {"redwhite":"ind","bluegreen":"ind","blackyellow":"ind",
+              "novelty":"group","workability":"group","relevance":"group",
+              "contribution":"ind","summary":"ind"}

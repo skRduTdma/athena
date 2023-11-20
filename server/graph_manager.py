@@ -1,0 +1,40 @@
+import matplotlib.pyplot as plt
+from template import *
+import re
+import numpy as np
+
+class GraphManager:
+    def __init__(self,uid_list,llmmanager):
+        self.uid_list = uid_list
+        self.lm = llmmanager
+
+    def get_graph(self, metric, uid):
+        if metric == 'hat':
+            pairs = ['red/white', 'blue/green', 'black/yellow']
+            colors = [['red', 'white'], ['blue', 'green'], ['black', 'yellow']]
+            values = []
+
+            for hat in ["redwhite","bluegreen","blackyellow"]:
+                numbers = re.findall(r'\d+', self.lm.get_response(hat,uid))
+                number_list = [int(num) for num in numbers]
+                values.append(number_list)
+
+            fig, axs = plt.subplots(1, 3, figsize=(15, 5))
+
+            for i, (pair, value, color) in enumerate(zip(pairs, values, colors)):
+                bottom = np.cumsum(value) - value
+                for val, col, bot in zip(value, color, bottom):
+                    axs[i].bar(pair, val, bottom=bot, color=col)
+                axs[i].set_title(pair)
+
+            plt.suptitle('Six Hats Results', y=1.02, fontsize=16)
+            plt.savefig('server/hat.png', bbox_inches='tight')
+        
+        elif metric == 'contribution':
+            pass
+
+        else : #novelty, relevance, workability
+            pass
+
+        
+        

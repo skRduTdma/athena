@@ -6,7 +6,7 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Oculus/Avatar2/Example/Scenes/NetworkLoopbackExample/NetworkLoopbackExample.unity
+    path: Assets/Scenes/AthenaGround.unity
     guid: 0b80808d555493f42937ca45e5970ce7
   m_configObjects:
     Unity.XR.Oculus.Settings: {fileID: 11400000, guid: 872b08d2546032c4b819bdf5fab66b6e, type: 2}

@@ -6,4 +6,7 @@ credential.json
 *.ipynb
 *_log.txt
 *_transcript.txt
+stt_test/
+merged_*/
+status_test/
 test.py

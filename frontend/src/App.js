@@ -35,23 +35,56 @@ const Status = ({ userStatuses }) => {
 
 const Transcription = ({ transcriptions }) => {
   // Sort transcriptions by time
-  const sortedTranscriptions = transcriptions.sort((a, b) => a.time.localeCompare(b.time));
+  const sortedTranscriptions = [...transcriptions].sort((a, b) => a.time.localeCompare(b.time));
+
+  // Function to parse time strings into a Date object
+  const parseTimeToDate = (timeStr) => {
+    const [datePart, timePart] = timeStr.split('_');
+    const year = parseInt(datePart.substring(0, 2), 10) + 2000; // Adjust for YY to YYYY
+    const month = parseInt(datePart.substring(2, 4), 10) - 1; // Month index starts from 0
+    const day = parseInt(datePart.substring(4, 6), 10);
+    const hours = parseInt(timePart.substring(0, 2), 10);
+    const minutes = parseInt(timePart.substring(2, 4), 10);
+    const seconds = parseInt(timePart.substring(4, 6), 10);
+    return new Date(year, month, day, hours, minutes, seconds);
+  };
+
+  // Then, group sorted transcriptions by the same user and time proximity
+  const groupedTranscriptions = sortedTranscriptions.reduce((acc, transcript) => {
+    const lastTranscriptGroup = acc.length > 0 ? acc[acc.length - 1] : null;
+
+    // Check if the current transcript should merge with the previous group
+    if (lastTranscriptGroup && lastTranscriptGroup.user_id === transcript.user_id) {
+      const lastTranscriptTime = parseTimeToDate(lastTranscriptGroup.endTime);
+      const currentTranscriptTime = parseTimeToDate(transcript.time);
+      const timeDiff = (currentTranscriptTime - lastTranscriptTime) / 1000; // Difference in seconds
+
+      // Merge if the time difference is below a certain threshold (e.g., 60 seconds)
+      if (timeDiff <= 60) {
+        lastTranscriptGroup.transcripts.push(transcript);
+        lastTranscriptGroup.endTime = transcript.time; // Update end time of the group
+      } else {
+        acc.push({ user_id: transcript.user_id, transcripts: [transcript], startTime: transcript.time, endTime: transcript.time });
+      }
+    } else {
+      acc.push({ user_id: transcript.user_id, transcripts: [transcript], startTime: transcript.time, endTime: transcript.time });
+    }
+    return acc;
+  }, []);
 
   return (
     <div className="transcription-container">
-      {sortedTranscriptions.length > 0 ? (
-        sortedTranscriptions.map((transcriptData, index) => (
-          <div key={index} className={`transcription user-${transcriptData.user_id}`}>
-            <div className="transcript-header">
-              <span className="user-id">{transcriptData.user_id}</span>
-              <span className="timestamp">{transcriptData.time}</span>
-            </div>
-            <p className="transcript-text">{transcriptData.transcript}</p>
+      {groupedTranscriptions.map((group, index) => (
+        <div key={index} className={`transcription user-${group.user_id}`}>
+          <div className="transcript-header">
+            <span className="user-id">{group.user_id}</span>
+            <span className="timestamp">{group.startTime} - {group.endTime}</span>
           </div>
-        ))
-      ) : (
-        <div className="no-transcription">No transcriptions available.</div>
-      )}
+          <p className="transcript-text">
+            {group.transcripts.map(t => t.transcript).join(' ')}
+          </p>
+        </div>
+      ))}
     </div>
   );
 };

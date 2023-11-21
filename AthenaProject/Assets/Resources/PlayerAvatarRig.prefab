@@ -292,6 +292,7 @@ MonoBehaviour:
   _isLocal: 1
   mainCamera: {fileID: 1199009809696669613}
   avatarBytes: 
+  statusPanel: {fileID: 7682943415341192803}
 --- !u!114 &1199009810777314849
 MonoBehaviour:
   m_ObjectHideFlags: 0

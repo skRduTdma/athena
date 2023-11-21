@@ -1,3 +1,5 @@
+import os
+import glob
 import logging
 from datetime import datetime
 from pathlib import Path
@@ -64,4 +66,33 @@ def get_file_path(user_id: str, timestamp: int, file_type: str = "audio") -> str
         return str(file_path)
     except Exception as e:
         logger.error(f"An error occurred while creating file path for {file_type}: {e}")
+        raise
+
+
+def get_recent_status(user_id: str):
+    try:
+        # Find the most recent discussion directory
+        all_discussion_dirs = [
+            d for d in Path(DATA_PATH).iterdir() if d.is_dir() and "discussion_" in d.name
+        ]
+        recent_discussion_directory = all_discussion_dirs[-1]
+        
+        # Construct the path for the specific user's graph directory
+        graph_directory = os.path.join(recent_discussion_directory, user_id, "graphs")
+
+        # Get the list of graph files for the user
+        graph_files = glob.glob(os.path.join(graph_directory, "*.png"))
+
+        if not graph_files:
+            raise FileNotFoundError("No graph files found for the user.")
+
+        # Find the most recent graph file
+        recent_graph_file = max(graph_files, key=os.path.getmtime)
+
+        logger.info(f"Most recent graph file path: {recent_graph_file}")
+        return recent_graph_file
+    except Exception as e:
+        logger.error(
+            f"An error occurred while retrieving the most recent graph status for {user_id}: {e}"
+        )
         raise

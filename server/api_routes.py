@@ -2,8 +2,9 @@ import time
 import asyncio
 import logging
 from fastapi import FastAPI, HTTPException, Query
-from models import AudioData
+from models import *
 from audio_processing import process_audio_chunk
+from utils import get_recent_status
 from frontend_utils import FrontendUtils
 from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
@@ -44,8 +45,9 @@ async def trigger_periodic_trackings():
         logger.warning("Period Checking")
         await asyncio.sleep(TRACKING_INTERVAL)
         connectivity_check = frontend_utils.check_connectivity(last_active)
+        print('connectivity_check :: ',connectivity_check)
         for uid in current_config["uid_list"]:
-            if connectivity_check[uid]:
+            if uid in connectivity_check.keys():
                 graph_manager.save_graph("hat", uid, time.time())
 
 
@@ -65,9 +67,9 @@ async def process_audio_upload(audio_data: AudioData):
         raise HTTPException(status_code=500, detail=str(e))
 
 
-@app.get("/fetch_status_image")
-async def fetch_status_image():
-    file_path = "status_test/radar_sample.png"  # Path to your .png file
+@app.post("/fetch_status_image")
+async def fetch_status_image(status_request: StatusRequest):
+    file_path = get_recent_status(status_request.UserId)
     return FileResponse(file_path, media_type="image/png")
 
 

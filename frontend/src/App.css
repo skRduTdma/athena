@@ -37,4 +37,57 @@
   color: #999999; /* Grey text to show no users connected message */
 }
 
-/* Additional styling as needed */
+.transcription-container {
+  /* Adjust height as needed, possibly to full viewport height */
+  height: 80vh;
+  overflow-y: scroll;
+  padding: 20px;
+}
+
+.transcription {
+  /* Styling for speech blocks */
+  background: #f9f9f9;
+  border-left: 4px solid #007bff; /* Color indicating the user */
+  margin-bottom: 15px;
+  padding: 15px;
+  border-radius: 5px;
+}
+
+.transcript-header {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 5px;
+}
+
+.transcript-text {
+  white-space: pre-wrap; /* To preserve line breaks and spaces */
+}
+
+.user-id {
+  font-weight: bold;
+  color: #4a90e2; /* Example color, change as needed */
+}
+
+.timestamp {
+  font-size: 0.8em;
+  color: #999;
+}
+
+.user-1 {
+  background-color: #e2f4fa;
+}
+
+.user-2 {
+  background-color: #f0e4f7;
+}
+
+.discussion-selector {
+  margin: 20px;
+  font-size: 1em;
+}
+
+.discussion-selector select {
+  padding: 5px;
+  margin-left: 10px;
+  font-size: 1em;
+}

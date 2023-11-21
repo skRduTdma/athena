@@ -1,8 +1,29 @@
 {
-    "dev_test": {
-        "uid_list": ["5869"]
-    },
-    "user_study": {
-        "uid_list": ["6235", "7133"]
-    }
+  "dev_test": {
+    "uid_list": ["5869"],
+    "metric_list": ["redwhite", "bluegreen", "blackyellow"]
+  },
+  "user_study": {
+    "uid_list": ["6235", "7133"],
+    "metric_list": [
+      "redwhite",
+      "bluegreen",
+      "blackyellow",
+      "novelty",
+      "relevance",
+      "workability",
+      "contribution",
+      "summary"
+    ],
+    "ind_graph_list": ["hat", "summary"],
+    "group_graph_list": ["novelty", "relevance", "workability", "contribution"],
+    "graph_list": [
+      "hat",
+      "summary",
+      "novelty",
+      "relevance",
+      "workability",
+      "contribution"
+    ]
+  }
 }

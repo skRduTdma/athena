@@ -1,8 +1,3 @@
-metric_list = ["redwhite","bluegreen","blackyellow","novelty","relevance","workability","contribution","summary"]
-group_graph_list = ["novelty","relevance","workability","contribution"]
-ind_graph_list = ["hat","summary"]
-graph_list = group_graph_list+ind_graph_list
-
 tem_redwhite = """I'll give you a dialogue.
 You have to estimate the dialogue including dialogue you got before.
 There are two criterias which are white and red.

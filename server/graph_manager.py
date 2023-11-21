@@ -2,13 +2,14 @@ import matplotlib.pyplot as plt
 from template import *
 import re
 import numpy as np
+from utils import get_file_path
 
 class GraphManager:
-    def __init__(self,uid_list,llmmanager):
+    def __init__(self,uid_list,llm_manager):
         self.uid_list = uid_list
-        self.lm = llmmanager
+        self.lm = llm_manager
 
-    def get_graph(self, metric, uid):
+    def save_graph(self, metric, uid, timestamp):
         if metric == 'hat':
             pairs = ['red/white', 'blue/green', 'black/yellow']
             colors = [['red', 'white'], ['blue', 'green'], ['black', 'yellow']]
@@ -31,7 +32,9 @@ class GraphManager:
 
             plt.suptitle('Six Hats Results', y=1.02, fontsize=16)
             plt.tight_layout()
-            plt.savefig('server/hat.png', bbox_inches='tight')
+            
+            file_path = get_file_path(uid, timestamp, "graph")
+            plt.savefig(file_path, bbox_inches='tight')
         
         elif metric == 'contribution':
             pass

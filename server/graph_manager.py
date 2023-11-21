@@ -15,11 +15,11 @@ class GraphManager:
             values = []
 
             for hat in ["redwhite","bluegreen","blackyellow"]:
+                if not self.lm.get_response(hat,uid):
+                    self.lm.llm_dict[hat][uid].thread.join()
                 numbers = re.findall(r'\d+', self.lm.get_response(hat,uid))
                 number_list = [int(num) for num in numbers]
                 values.append(number_list)
-                print(self.lm.get_response(hat,uid))
-                print(number_list)
 
             fig, axs = plt.subplots(1, 3, figsize=(15, 3))
 

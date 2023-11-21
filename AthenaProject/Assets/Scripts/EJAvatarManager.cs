@@ -62,6 +62,7 @@ public class EJAvatarManager : OvrAvatarEntity
             _activeView = Oculus.Avatar2.CAPI.ovrAvatar2EntityViewFlags.ThirdPerson;
             SetIsLocal(false);
             mainCamera.SetActive(false);
+            statusPanel.gameObject.SetActive(false);
             gameObject.AddComponent<PhotonVoiceView>();
             gameObject.AddComponent<Speaker>();
         }

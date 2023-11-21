@@ -22,7 +22,7 @@ frontend_utils = FrontendUtils()
 last_active = {}
 TRACKING_INTERVAL = 20
 
-current_config = load_config()["dev_test"]
+current_config = load_config()["pilot_study"]
 llm_manager = LLMManager(
     api_key=load_credentials()["openai_api_key"],
     uid_list=current_config["uid_list"],

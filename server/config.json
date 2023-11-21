@@ -3,6 +3,14 @@
     "uid_list": ["5869"],
     "metric_list": ["redwhite", "bluegreen", "blackyellow"]
   },
+  "dev_pilot": {
+    "uid_list": ["5869", "6235"],
+    "metric_list": ["redwhite", "bluegreen", "blackyellow"]
+  },
+  "pilot_study": {
+    "uid_list": ["6235", "7133"],
+    "metric_list": ["redwhite", "bluegreen", "blackyellow"]
+  },
   "user_study": {
     "uid_list": ["6235", "7133"],
     "metric_list": [

@@ -8,8 +8,8 @@ using System.Text;
 public class EJStatusPanel : MonoBehaviour
 {
     public Camera mainCamera;
-    public float distanceFromCamera = 1.0f;
-    public Vector3 offsetFromCenter;
+    float distanceFromHead = 1f;
+    public Vector3 offsetFromCenter = new Vector3(0.81f, -0.46f, -1.02f);
     public float followSpeed = 5f;
     public RawImage displayImage;
 
@@ -17,6 +17,7 @@ public class EJStatusPanel : MonoBehaviour
     private float statusFetchRetrialInterval= 5f;
     string imageRequestUrl = EJConfig.serverURL + "/fetch_status_image";
     private string userId;
+    private bool uiFlag = false;
 
     internal void Init(ulong userId)
     {
@@ -28,19 +29,35 @@ public class EJStatusPanel : MonoBehaviour
     private void Start()
     {
         StartCoroutine(FetchImageAtInterval());
+
     }
 
     void Update()
     {
-        Vector3 targetPosition = mainCamera.transform.position + mainCamera.transform.forward * distanceFromCamera + offsetFromCenter;
-        Quaternion targetRotation = Quaternion.LookRotation(targetPosition - mainCamera.transform.position);
+        if (!uiFlag)
+        {
+            // Initial setup for parenting and positioning the StatusCanvas
+            Transform playerAvatarRig = transform.parent;
+            Transform localAvatar = playerAvatarRig.Find("LocalAvatar");
+            Transform jointHead = localAvatar.Find("Joint Head");
 
-        // Smoothly interpolate to the target position
-        this.transform.position = Vector3.Lerp(this.transform.position, targetPosition, followSpeed * Time.deltaTime);
+            if (jointHead)
+            {
+                transform.SetParent(jointHead, false); // Set 'worldPositionStays' to false to retain local orientation
 
-        // Smoothly interpolate to the target rotation
-        this.transform.rotation = Quaternion.Slerp(this.transform.rotation, targetRotation, followSpeed * Time.deltaTime);
+                // Set local position and scale
+                RectTransform rectTransform = GetComponent<RectTransform>(); // Assuming this script is attached to a Canvas with a RectTransform
+                rectTransform.anchoredPosition3D = new Vector3(-0.18f, 2.24f, 0.06f);
+                rectTransform.localScale = new Vector3(0.05f, 0.05f, 1f); // Scale might need to be adjusted based on your canvas settings
+
+                // Set local rotation using Euler angles
+                rectTransform.localEulerAngles = new Vector3(-78.1f, -78.25f, -12.1f);
+
+                uiFlag = true;
+            }
+        }
     }
+
 
     IEnumerator FetchImageAtInterval()
     {

@@ -657,7 +657,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   mainCamera: {fileID: 1199009809696669615}
-  distanceFromCamera: 1
   offsetFromCenter: {x: 0.81, y: -0.46, z: -1.02}
   followSpeed: 5
   displayImage: {fileID: 2277589646062365064}

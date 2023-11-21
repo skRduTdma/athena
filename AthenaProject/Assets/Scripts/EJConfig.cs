@@ -12,3 +12,9 @@ public class AudioData
     public string AudioChunk;
     public long Timestamp; // Unix timestamp in milliseconds
 }
+
+[Serializable]
+public class StatusRequest
+{
+    public string UserId;
+}

@@ -2,6 +2,8 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.Networking;
 using System.Collections;
+using System;
+using System.Text;
 
 public class EJStatusPanel : MonoBehaviour
 {
@@ -11,8 +13,17 @@ public class EJStatusPanel : MonoBehaviour
     public float followSpeed = 5f;
     public RawImage displayImage;
 
-    private float imageFetchInterval = 10f; // Interval to fetch the image in seconds
-    string imageUrl = EJConfig.serverURL + "/fetch_status_image";
+    private float statusFetchInterval = 10f; // Interval to fetch the image in seconds
+    private float statusFetchRetrialInterval= 5f;
+    string imageRequestUrl = EJConfig.serverURL + "/fetch_status_image";
+    private string userId;
+
+    internal void Init(ulong userId)
+    {
+        string userIdString = userId.ToString();
+        this.userId = userIdString.Substring(0, 4);
+        Debug.Log($"XXX EJStatusPanel Init userId : {this.userId}");
+    }
 
     private void Start()
     {
@@ -35,24 +46,52 @@ public class EJStatusPanel : MonoBehaviour
     {
         while (true)
         {
-            yield return GetImage();
-            yield return new WaitForSeconds(imageFetchInterval);
+            if (!string.IsNullOrEmpty(userId))
+            {
+                yield return GetImage();
+                yield return new WaitForSeconds(statusFetchInterval);
+            }
+            else
+            {
+                yield return new WaitForSeconds(statusFetchRetrialInterval);
+            }
         }
     }
 
     IEnumerator GetImage()
     {
-        UnityWebRequest request = UnityWebRequestTexture.GetTexture(imageUrl);
-        yield return request.SendWebRequest();
+        // Construct JSON data with the user ID
+        string jsonData = JsonUtility.ToJson(new StatusRequest { UserId = userId });
 
-        if (request.result == UnityWebRequest.Result.Success)
+        // Create a new UnityWebRequest with the JSON data
+        using (UnityWebRequest request = new UnityWebRequest(imageRequestUrl, "POST"))
         {
-            Texture2D texture = ((DownloadHandlerTexture)request.downloadHandler).texture;
-            displayImage.texture = texture;
-        }
-        else
-        {
-            Debug.LogError(request.error);
+            byte[] bodyRaw = Encoding.UTF8.GetBytes(jsonData);
+            request.uploadHandler = new UploadHandlerRaw(bodyRaw);
+            request.downloadHandler = new DownloadHandlerBuffer();
+            request.SetRequestHeader("Content-Type", "application/json");
+
+            yield return request.SendWebRequest();
+
+            if (request.result == UnityWebRequest.Result.Success)
+            {
+                // The response should be the image data
+                Texture2D texture = new Texture2D(2, 2); // Create a new Texture2D (the size will be replaced)
+                bool imageLoadSuccess = texture.LoadImage(request.downloadHandler.data); // Load image data into the texture
+
+                if (imageLoadSuccess)
+                {
+                    displayImage.texture = texture; // Set the texture to the display image
+                }
+                else
+                {
+                    Debug.LogError("Error loading image into texture.");
+                }
+            }
+            else
+            {
+                Debug.LogError(request.error);
+            }
         }
     }
 }

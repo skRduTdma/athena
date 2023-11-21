@@ -14,6 +14,7 @@ public class EJAvatarManager : OvrAvatarEntity
     public GameObject mainCamera;
     private WaitForSeconds waitTime = new WaitForSeconds(.08f);
     public byte[] avatarBytes;
+    public EJStatusPanel statusPanel;
     /* Followings are from OvrAvatarEntity; Do not define again */
     // ulong _userId;
     // protected CAPI.ovrAvatar2EntityViewFlags _activeView;
@@ -50,6 +51,7 @@ public class EJAvatarManager : OvrAvatarEntity
             var speaker = gameObject.AddComponent<Speaker>();
             var transmission = gameObject.AddComponent<EJTransmitOutgoingAudio>();
             transmission.Init(_userId);
+            statusPanel.Init(_userId);
 
             recorder.TransmitEnabled = true;
             recorder.SamplingRate = POpusCodec.Enums.SamplingRate.Sampling48000;

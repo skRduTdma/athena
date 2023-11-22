@@ -3,7 +3,7 @@ import axios from "axios";
 import "./App.css";
 import config from "./config.json";
 
-const CHECK_INTERVAL = 10000; // 10 seconds
+const CHECK_INTERVAL = 5000; // 5 seconds
 const BACKEND_URL = "http://localhost:" + config.backend_port;
 
 // Header component

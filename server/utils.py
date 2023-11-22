@@ -56,6 +56,9 @@ def get_file_path(user_id: str, timestamp: int, file_type: str = "audio") -> str
         elif file_type == "graph":
             file_subdirectory = specific_directory / "graphs"
             file_name = f"graph_{formatted_time}.png"
+        elif file_type == "summary":
+            file_subdirectory = specific_directory / "summaries"
+            file_name = f"summary_{formatted_time}.txt"
         else:
             raise ValueError(f"Invalid file type specified: {file_type}")
 

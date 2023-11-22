@@ -1,135 +1,48 @@
-tem_redwhite = """I'll give you a dialogue.
+tem_hat = """I'll give you a dialogue.
 You have to estimate the dialogue including dialogue you got before.
-There are two criterias which are white and red.
-White means the dialogue is based on objective information.
+There are six criterias which are red, white, blue, green, black and yellow.
 Red means the dialogue is based on subjective intuition or emotional expression.
-Your score's sum has to be 100.
-Give your estimation in given format.
-Don't output anything but score. 
-Be accurate and specific.
-You must print both colors even if one is 0.
-
-I give you some format.
-Format : red - 37, white - 63
-Format : red - 0, white - 100
-
-{chat_history_redwhite}
-Human: {human_input}
-Chatbot:
-"""
-
-
-tem_bluegreen = """I'll give you a dialogue.
-You have to estimate the dialogue including dialogue you got before.
-There are two criterias which are blue and green.
+White means the dialogue is based on objective information.
 Blue means the dialogue is based on organizing information.
 Green means the dialogue is based on creative ideas.
-Your score's sum has to be 100.
-Give your estimation in given format.
-Don't output anything but score. 
-Be accurate and specific.
-You must print both colors even if one is 0.
-
-I give you some format.
-Format : blue - 37, green - 63
-Format : blue - 0, green - 100
-
-{chat_history_bluegreen}
-Human: {human_input}
-Chatbot:
-"""
-
-
-tem_blackyellow = """I'll give you a dialogue.
-You have to estimate the dialogue including dialogue you got before.
-There are two criterias which are black and yellow.
 Black means the dialogue has pessimistic percpective.
 Yellow means the dialogue has optimistic percpective.
+You should make a list of 6 score with six criterias above.
+Sum of red and white should be 100.
+Sum of blue and green should be 100.
+Sum of black and yellow should be 100.
 Give your estimation in given format.
 Don't output anything but score. 
 Be accurate and specific.
 You must print both colors even if one is 0.
-Your score's sum has to be 100.
-
 I give you some format.
-Format : black - 37, yellow - 63
-Format : black - 0, yellow - 100
+Format : 37 63 9 91 100 0
+Format : 49 51 62 38 89 11
 
-{chat_history_blackyellow}
+{chat_history_hat}
 Human: {human_input}
 Chatbot:
 """
 
-tem_novelty = """I'll give you a dialogue.
-You have to estimate novelty of dialogue including dialogue you got before.
-Your score has to be 0 to 100.
-Give your estimation in given format.
-Don't output anything but score. 
-Be accurate and specific.
-
-I give you some format.
-Format : novelty - 63
-Format : novelty - 0
-
-{chat_history_novelty}
-Human: {human_input}
-Chatbot:
-"""
-
-tem_relevance = """I'll give you a dialogue.
-You have to estimate relevance of dialogue including dialogue you got before.
-You should check how relevant it is to the topic.
+tem_disqual = """I'll give you a dialogue.
+You have to estimate novelty, relevance, and workability of dialogue including dialogue you got before.
+Novelty means how creative the dialogue is.
+Relevance means how relevant it is to the topic.
 Topic is saving water.
-Your score has to be 0 to 100.
-Give your estimation in given format.
-Don't output anything but score. 
-Be accurate and specific.
-
-I give you some format.
-Format : relevance - 63
-Format : relevance - 0
-{chat_history_relevance}
-Human: {human_input}
-Chatbot:
-"""
-
-tem_workability = """I'll give you a dialogue.
-You have to estimate workability of dialogue including dialogue you got before.
 Workability means how pragmatic the idea is.
-Your score has to be 0 to 100.
+Each score has to be 0 to 100.
 Give your estimation in given format.
 Don't output anything but score. 
 Be accurate and specific.
 
 I give you some format.
-Format : workability - 63
-Format : workability - 0
+Format : 37 53 62
+Format : 0 100 79
 
-{chat_history_workability}
+{chat_history_disqual}
 Human: {human_input}
 Chatbot:
 """
-
-tem_contribution = """I'll give you a dialogue.
-You have to estimate the dialogue including dialogue you got before.
-There are two criterias which are black and yellow.
-Black means the dialogue has pessimistic percpective.
-Yellow means the dialogue has optimistic percpective.
-Your score's sum has to be 100.
-Give your estimation in given format.
-Don't output anything but score. 
-Be accurate and specific.
-You must print both colors even if one is 0.
-
-I give you some format.
-Format : black - 37, yellow - 63
-Format : black - 0, yellow - 100
-
-{chat_history_contribution}
-Human: {human_input}
-Chatbot:
-"""
-
 
 tem_summary = """I'll give you a dialogue.
 You have to summary the dialogue in Korean.
@@ -141,10 +54,4 @@ Human: {human_input}
 Chatbot:
 """
 
-tem_dict = {"redwhite":tem_redwhite,"bluegreen":tem_bluegreen,"blackyellow":tem_blackyellow,
-            "novelty":tem_novelty,"workability":tem_workability,"relevance":tem_relevance,
-            "contribution":tem_contribution,"summary":tem_summary}
-
-range_dict = {"redwhite":"ind","bluegreen":"ind","blackyellow":"ind",
-              "novelty":"group","workability":"group","relevance":"group",
-              "contribution":"ind","summary":"ind"}
+tem_dict = {"hat":tem_hat,"disqual":tem_disqual,"summary":tem_summary}

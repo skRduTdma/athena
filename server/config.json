@@ -1,34 +1,25 @@
 {
   "dev_test": {
     "uid_list": ["5869"],
-    "metric_list": ["redwhite", "bluegreen", "blackyellow"],
+    "metric_list": ["hat", "summary"],
     "tracking_interval": 20,
-    "enable_llm": false
+    "enable_llm": true
   },
   "dev_pilot": {
     "uid_list": ["5869", "6235"],
-    "metric_list": ["redwhite", "bluegreen", "blackyellow"],
+    "metric_list": ["hat", "summary"],
     "tracking_interval": 20,
     "enable_llm": true
   },
   "pilot_study": {
     "uid_list": ["6235", "7133"],
-    "metric_list": ["redwhite", "bluegreen", "blackyellow"],
+    "metric_list": ["hat", "summary", "disqual", "contribution"],
     "tracking_interval": 20,
     "enable_llm": true
   },
   "user_study": {
     "uid_list": ["6235", "7133"],
-    "metric_list": [
-      "redwhite",
-      "bluegreen",
-      "blackyellow",
-      "novelty",
-      "relevance",
-      "workability",
-      "contribution",
-      "summary"
-    ],
+    "metric_list": ["hat", "summary", "disqual", "contribution"],
     "tracking_interval": 20,
     "enable_llm": true,
     "ind_graph_list": ["hat", "summary"],

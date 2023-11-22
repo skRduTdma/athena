@@ -4,7 +4,6 @@ import logging
 from models import *
 from utils import get_recent_status
 from llm_manager import LLMManager
-from graph_manager import GraphManager
 from frontend_utils import FrontendUtils
 from fastapi.responses import FileResponse
 from audio_processing import process_audio_chunk
@@ -30,10 +29,6 @@ def init_app(config):
         api_key=config["openai_api_key"],
         uid_list=config["uid_list"],
         metric_list=config["metric_list"],
-    )
-    graph_manager = GraphManager(
-        uid_list=config["uid_list"],
-        llm_manager=llm_manager,
     )
     TRACKING_INTERVAL = config["tracking_interval"]
     enable_llm = config["enable_llm"]
@@ -63,10 +58,12 @@ def init_app(config):
             process_result = process_audio_chunk(
                 last_active, audio_data.UserId, audio_data.AudioChunk
             )
-            if enable_llm and process_result["transcription"]:
+            if enable_llm and process_result["transcript"]:
                 print("putting dialogue after transcription")
                 llm_manager.put_dialogue(
-                    process_result["transcription"], audio_data.UserId
+                    process_result["transcript"],
+                    audio_data.UserId,
+                    process_result["timestamp"],
                 )
             return {"message": process_result["message"]}
         except Exception as e:

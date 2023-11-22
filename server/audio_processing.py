@@ -29,13 +29,21 @@ def process_audio_chunk(last_active, user_id: str, audio_data_chunk: bytes):
 
     if current_time - audio_buffers.get(user_id + "_last_save", 0) >= RECORD_INTERVAL:
         # It's time to process the buffer for this user
-        
+
         audio_buffers[user_id + "_last_save"] = current_time
-        transcription = process_audio_buffer(user_id)
-        return {"message": "Audio data processed.", "transcription": transcription}
+        process_result = process_audio_buffer(user_id)
+        return {
+            "message": "Audio data processed.",
+            "transcript": process_result["transcript"],
+            "timestamp": process_result["timestamp"],
+        }
     else:
         # Acknowledge the received data, but do not process yet
-        return {"message": "Audio data received and buffered; awaiting next interval.", "transcription": None}
+        return {
+            "message": "Audio data received and buffered; awaiting next interval.",
+            "transcript": None,
+            "timestamp": -1,
+        }
 
 
 # Function to append audio data to the user's buffer
@@ -67,8 +75,8 @@ def process_audio_buffer(user_id: str):
     # Reset the buffer and update the last save time for this user
     audio_buffers[user_id] = np.array([], dtype=np.float32)
 
-    transcription = stt_manager.transcribe_audio(file_path)
+    transcript = stt_manager.transcribe_audio(file_path)
     transcript_file_path = get_file_path(user_id, last_save_time, "transcript")
     with open(transcript_file_path, "w", encoding="utf-8") as f:
-        f.write(transcription["transcript"])
-    return transcription["transcript"]
+        f.write(transcript)
+    return {"transcript": transcript, "timestamp": last_save_time}

@@ -16,40 +16,23 @@ logger = logging.getLogger(__name__)
 # Initialize these as None, to be set via the init_app function
 llm_manager = None
 graph_manager = None
-TRACKING_INTERVAL = None
 enable_llm = None
 last_active = {}
 
 
 # Function to initialize the FastAPI app with configurations
 def init_app(config):
-    global llm_manager, graph_manager, TRACKING_INTERVAL, enable_llm
+    global llm_manager, graph_manager, enable_llm
 
     llm_manager = LLMManager(
         api_key=config["openai_api_key"],
         uid_list=config["uid_list"],
         metric_list=config["metric_list"],
     )
-    TRACKING_INTERVAL = config["tracking_interval"]
     enable_llm = config["enable_llm"]
 
     app = FastAPI()
     frontend_utils = FrontendUtils()
-
-    # ---------- App ---------- #
-    @app.on_event("startup")
-    async def startup_event():
-        asyncio.create_task(trigger_periodic_trackings())
-
-    async def trigger_periodic_trackings():
-        while True and enable_llm:
-            logger.warning("Period Checking")
-            await asyncio.sleep(TRACKING_INTERVAL)
-            connectivity_check = frontend_utils.check_connectivity(last_active)
-            print("connectivity_check :: ", connectivity_check)
-            for uid in config["uid_list"]:
-                if uid in connectivity_check.keys():
-                    graph_manager.save_graph("hat", uid, time.time())
 
     # ---------- Backend ---------- #
     @app.post("/upload_audio")

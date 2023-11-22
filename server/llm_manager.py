@@ -5,6 +5,10 @@ from langchain.memory import ConversationBufferWindowMemory
 from langchain.prompts import PromptTemplate
 from graph_manager import GraphManager
 from template import *
+import logging
+
+logging.basicConfig(level=logging.WARNING)
+logger = logging.getLogger(__name__)
 
 class MyLLM:
     def __init__(self, api_key, metric, uid):
@@ -77,7 +81,7 @@ class LLMManager:
                 self.graph_manager.save_summary(uid,self.llm_dict[metric][uid].response, timestamp)
                 
             elif metric == "hat":
-                self.graph_manager.save_metric(uid, self.llm_dict[metric][uid].response, timestamp)
+                self.graph_manager.save_metric(metric, uid, self.llm_dict[metric][uid].response, timestamp)
                 self.graph_manager.save_graph(metric, uid, self.llm_dict[metric][uid].response, timestamp)
     
     def get_response(self, metric, uid):

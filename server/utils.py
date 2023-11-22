@@ -1,4 +1,5 @@
 import os
+import json
 import glob
 import logging
 from datetime import datetime
@@ -9,6 +10,25 @@ logger = logging.getLogger(__name__)
 
 DATA_PATH = "./discussion_data"
 discussion_INTERVAL = 15 * 60  # 15 minutes in seconds
+
+
+def ensure_json_file_and_load(json_path):
+    # Check if the file exists
+    if not os.path.exists(json_path):
+        result_dict = {}
+        with open(json_path, "w") as f:
+            json.dump(result_dict, f)
+    else:
+        # If the file exists, load its contents
+        with open(json_path, "r") as f:
+            result_dict = json.load(f)
+    return result_dict
+
+
+def get_formatted_timestr(timestamp: int, type="file") -> str:
+    if type == "directory":
+        return datetime.fromtimestamp(timestamp).strftime("%y%m%d_%H%M")
+    return datetime.fromtimestamp(timestamp).strftime("%y%m%d_%H%M%S")
 
 
 def get_recent_discussion_directory(current_timestamp: int):
@@ -30,9 +50,7 @@ def get_recent_discussion_directory(current_timestamp: int):
             return discussion_dir
 
     # If no recent directory is found, create a new one
-    new_dir_timestamp_str = datetime.fromtimestamp(current_timestamp).strftime(
-        "%y%m%d_%H%M"
-    )
+    new_dir_timestamp_str = get_formatted_timestr(current_timestamp, "directory")
     new_discussion_dir = Path(DATA_PATH) / f"discussion_{new_dir_timestamp_str}"
     new_discussion_dir.mkdir(parents=True, exist_ok=True)
     return new_discussion_dir
@@ -40,16 +58,16 @@ def get_recent_discussion_directory(current_timestamp: int):
 
 def get_file_path(user_id: str, timestamp: int, file_type: str = "audio") -> str:
     try:
-        formatted_time = datetime.fromtimestamp(timestamp).strftime("%y%m%d_%H%M%S")
+        formatted_time = get_formatted_timestr(timestamp)
         discussion_directory = get_recent_discussion_directory(timestamp)
         specific_directory = discussion_directory / user_id
 
         if file_type == "audio":
             file_subdirectory = specific_directory / "audio"
             file_name = f"audio_{formatted_time}.wav"
-        elif file_type == "tracking":
-            file_subdirectory = specific_directory / "trackings"
-            file_name = f"tracking_{formatted_time}.json"
+        elif file_type == "hat":
+            file_subdirectory = specific_directory / "metrics"
+            file_name = f"hat.json"
         elif file_type == "transcript":
             file_subdirectory = specific_directory / "transcripts"
             file_name = f"transcript_{formatted_time}.txt"
@@ -76,10 +94,12 @@ def get_recent_status(user_id: str):
     try:
         # Find the most recent discussion directory
         all_discussion_dirs = [
-            d for d in Path(DATA_PATH).iterdir() if d.is_dir() and "discussion_" in d.name
+            d
+            for d in Path(DATA_PATH).iterdir()
+            if d.is_dir() and "discussion_" in d.name
         ]
         recent_discussion_directory = all_discussion_dirs[-1]
-        
+
         # Construct the path for the specific user's graph directory
         graph_directory = os.path.join(recent_discussion_directory, user_id, "graphs")
 

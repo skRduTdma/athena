@@ -2,7 +2,7 @@ import time
 import asyncio
 import logging
 from models import *
-from utils import get_recent_status_image, get_recent_summary, get_encoded_image_from_path
+from utils import get_recent_image, get_recent_summary, get_encoded_image_from_path
 from llm_manager import LLMManager
 from frontend_utils import FrontendUtils
 from fastapi.responses import FileResponse, JSONResponse
@@ -57,14 +57,17 @@ def init_app(config):
     async def fetch_status(status_request: StatusRequest):
         try:
             if enable_llm:
-                encoded_image = get_recent_status_image(status_request.UserId)
+                encoded_status = get_recent_image(status_request.UserId, "hat_status")
+                encoded_variations = get_recent_image(status_request.UserId, "hat_variation")
                 summary_text = get_recent_summary(status_request.UserId)
             else:
-                encoded_image = get_encoded_image_from_path("status_test/radar_sample.png")
+                encoded_status = get_encoded_image_from_path("status_test/radar_sample.png")
+                encoded_variations = get_encoded_image_from_path("status_test/radar_sample.png")
                 summary_text = "Sample summary text"
                 
             return {
-                "ImageData": encoded_image,
+                "StatusImage": encoded_status,
+                "VariationImage": encoded_variations,
                 "SummaryText": summary_text,
             }
         except Exception as e:

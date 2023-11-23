@@ -4,6 +4,7 @@ audio_*.wav
 credential.json
 .ipynb_checkpoints/
 *.ipynb
+*.png
 *_log.txt
 *_transcript.txt
 stt_test/

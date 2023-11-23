@@ -72,9 +72,12 @@ def get_file_path(user_id: str, timestamp: int, file_type: str = "audio") -> str
         elif file_type == "transcript":
             file_subdirectory = specific_directory / "transcripts"
             file_name = f"transcript_{formatted_time}.txt"
-        elif file_type == "graph":
-            file_subdirectory = specific_directory / "graphs"
-            file_name = f"graph_{formatted_time}.png"
+        elif file_type == "hat_status":
+            file_subdirectory = specific_directory / file_type
+            file_name = f"hat_status_{formatted_time}.png"
+        elif file_type == "hat_variation":
+            file_subdirectory = specific_directory / file_type
+            file_name = f"hat_variation_{formatted_time}.png"
         elif file_type == "summary":
             file_subdirectory = specific_directory / "summaries"
             file_name = f"summary_{formatted_time}.txt"
@@ -91,7 +94,7 @@ def get_file_path(user_id: str, timestamp: int, file_type: str = "audio") -> str
         raise
 
 
-def get_recent_status_image(user_id: str):
+def get_recent_image(user_id: str, image_type: str = "hat_status"):
     try:
         # Find the most recent discussion directory
         all_discussion_dirs = [
@@ -102,7 +105,7 @@ def get_recent_status_image(user_id: str):
         recent_discussion_directory = all_discussion_dirs[-1]
 
         # Construct the path for the specific user's graph directory
-        graph_directory = os.path.join(recent_discussion_directory, user_id, "graphs")
+        graph_directory = os.path.join(recent_discussion_directory, user_id, image_type)
 
         # Get the list of graph files for the user
         graph_files = glob.glob(os.path.join(graph_directory, "*.png"))

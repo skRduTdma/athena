@@ -8,7 +8,8 @@ using System.Text;
 public class EJStatusPanel : MonoBehaviour
 {
     public Camera mainCamera;
-    public RawImage displayImage;
+    public RawImage displayStatus;
+    public RawImage displayVariation;
     public Text displaySummary;
 
     // UI Panel Positioning and Following Effect
@@ -104,15 +105,19 @@ public class EJStatusPanel : MonoBehaviour
                 var response = JsonUtility.FromJson<StatusResponse>(request.downloadHandler.text);
 
                 // Decode the base64 image data
-                byte[] imageBytes = Convert.FromBase64String(response.ImageData);
+                byte[] statusBytes = Convert.FromBase64String(response.StatusImage);
+                byte[] variationBytes = Convert.FromBase64String(response.VariationImage);
 
                 // Load the image
-                Texture2D texture = new Texture2D(2, 2);
-                bool imageLoadSuccess = texture.LoadImage(imageBytes); // Use the decoded bytes
+                Texture2D statusTexture = new Texture2D(2, 2);
+                bool statusSuccess = statusTexture.LoadImage(statusBytes); // Use the decoded bytes
+                Texture2D variationTexture = new Texture2D(2, 2);
+                bool variationSuccess = variationTexture.LoadImage(variationBytes);
 
-                if (imageLoadSuccess)
+                if (statusSuccess && variationSuccess)
                 {
-                    displayImage.texture = texture;
+                    displayStatus.texture = statusTexture;
+                    displayVariation.texture = variationTexture;
                     displaySummary.text = "내용 요약: "+response.SummaryText;
                 }
                 else

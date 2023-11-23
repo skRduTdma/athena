@@ -1,6 +1,7 @@
 import json
 import numpy as np
 from template import *
+from datetime import datetime
 import matplotlib.pyplot as plt
 from utils import get_file_path, get_formatted_timestr, ensure_json_file_and_load
 
@@ -34,7 +35,8 @@ class GraphManager:
             formatted_timestr = get_formatted_timestr(timestamp)
             hat_dict = ensure_json_file_and_load(json_path)
             v = hat_dict[formatted_timestr]
-            self.save_hat_graph(v, uid, timestamp)
+            self.save_hat_status(v, uid, timestamp)
+            self.save_hat_variations(hat_dict, uid, timestamp)
 
         elif metric == "contribution":
             pass
@@ -42,7 +44,7 @@ class GraphManager:
         else:  # novelty, relevance, workability
             pass
 
-    def save_hat_graph(self, v, uid, timestamp):
+    def save_hat_status(self, v, uid, timestamp):
         # Define pairs and colors for the bars
         pairs = ["red/white", "blue/green", "black/yellow"]
         new_colors = [
@@ -102,5 +104,122 @@ class GraphManager:
             "Six Hats Results", y=1, fontsize=18, color="black", fontweight="bold"
         )
 
-        file_path = get_file_path(uid, timestamp, "graph")
+        file_path = get_file_path(uid, timestamp, "hat_status")
         plt.savefig(file_path, bbox_inches="tight", pad_inches=0.1, transparent=True)
+
+    def save_hat_variations(self, data, uid, timestamp):
+        # Function to apply a simple moving average for smoothing
+        def smooth_values(values, window_size=2):
+            smoothed_values = np.convolve(
+                values, np.ones(window_size) / window_size, mode="valid"
+            )
+            smoothed_values = np.append(smoothed_values, smoothed_values[-1])
+            return smoothed_values
+
+        # Parse timestamps and sort the data by time
+        timestamps = [datetime.strptime(ts, "%y%m%d_%H%M%S") for ts in data.keys()]
+        sorted_indices = np.argsort(timestamps)
+        sorted_timestamps = np.array(timestamps)[sorted_indices]
+
+        # Calculating differences and smoothing
+        red_white_diff = smooth_values(
+            [data[key][0] - data[key][1] for key in sorted(data.keys())]
+        )
+        blue_green_diff = smooth_values(
+            [data[key][2] - data[key][3] for key in sorted(data.keys())]
+        )
+        black_yellow_diff = smooth_values(
+            [data[key][4] - data[key][5] for key in sorted(data.keys())]
+        )
+
+        # Determine the min and max values for y-axis adjustment
+        all_diffs = np.concatenate([red_white_diff, blue_green_diff, black_yellow_diff])
+        y_min, y_max = all_diffs.min(), all_diffs.max()
+
+        # Adjust margins for clarity
+        y_margin = (y_max - y_min) * 0.1
+        y_min -= y_margin
+        y_max += y_margin
+
+        # Define the color for each value based on its sign
+        def get_color(value, positive_color, negative_color):
+            return positive_color if value >= 0 else negative_color
+
+        # Create subplots with a transparent background
+        fig, axs = plt.subplots(3, 1, figsize=(5.5, 7), facecolor="none")
+        fig.patch.set_alpha(0)
+
+        # Colors for the dots and areas
+        colors = {
+            "red_white": ("red", "white"),
+            "blue_green": ("blue", "green"),
+            "black_yellow": ("black", "yellow"),
+        }
+
+        # Plot each metric
+        for ax, diffs, title, (positive_color, negative_color) in zip(
+            axs,
+            [red_white_diff, blue_green_diff, black_yellow_diff],
+            ["Red/White", "Blue/Green", "Black/Yellow"],
+            [colors["red_white"], colors["blue_green"], colors["black_yellow"]],
+        ):
+            dot_colors = [
+                get_color(val, positive_color, negative_color) for val in diffs
+            ]
+            ax.plot(
+                sorted_timestamps,
+                diffs,
+                label=title,
+                color=positive_color,
+                linestyle="-",
+                marker="o",
+                markersize=5,
+            )
+            ax.scatter(
+                sorted_timestamps, diffs, color=dot_colors, edgecolor="black", zorder=5
+            )
+            ax.fill_between(
+                sorted_timestamps,
+                diffs,
+                0,
+                where=(diffs >= 0),
+                color=positive_color,
+                alpha=0.3,
+                interpolate=True,
+            )
+            ax.fill_between(
+                sorted_timestamps,
+                diffs,
+                0,
+                where=(diffs < 0),
+                color=negative_color,
+                alpha=0.3,
+                interpolate=True,
+            )
+
+            # Add title text at the bottom of each subplot
+            ax.text(
+                0.5,
+                -0.1,
+                f"{title} Variation Over Time",
+                ha="center",
+                va="top",
+                transform=ax.transAxes,
+                fontsize=14,
+                fontweight="bold",
+            )
+            ax.set_ylim(y_min, y_max)  # Adjusted y-axis limits
+            ax.set_facecolor("none")
+            ax.get_xaxis().set_ticks([])
+            ax.get_yaxis().set_ticks([])
+            ax.spines["top"].set_visible(False)
+            ax.spines["right"].set_visible(False)
+            ax.spines["bottom"].set_visible(False)
+            ax.spines["left"].set_visible(False)
+
+        # fig.suptitle('Temporal Variation of Metric Values', fontsize=16)
+        fig.autofmt_xdate()
+        fig.tight_layout()
+
+        file_path = get_file_path(uid, timestamp, "hat_variation")
+        plt.savefig(file_path, transparent=True)

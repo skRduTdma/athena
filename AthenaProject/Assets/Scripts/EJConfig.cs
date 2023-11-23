@@ -22,6 +22,7 @@ public class StatusRequest
 [Serializable]
 public class StatusResponse
 {
-    public string ImageData;
+    public string StatusImage;
+    public string VariationImage;
     public string SummaryText;
 }

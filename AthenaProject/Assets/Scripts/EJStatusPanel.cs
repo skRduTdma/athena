@@ -8,17 +8,21 @@ using System.Text;
 public class EJStatusPanel : MonoBehaviour
 {
     public Camera mainCamera;
-    float distanceFromHead = 1f;
-    public Vector3 offsetFromCenter = new Vector3(0.81f, -0.46f, -1.02f);
-    public float followSpeed = 5f;
     public RawImage displayImage;
     public Text displaySummary;
 
+    // UI Panel Positioning and Following Effect
+    Transform jointHead = null;
+    float distanceFromHead = 3f; // Distance forward from the head
+    float heightOffset = -0.5f; // Height above the head
+    float positionLerpRate = 1.5f; // Speed at which the UI position updates
+    float rotationSlerpRate = 3f; // Speed at which the UI rotation updates
+
     private float statusFetchInterval = 5f; // Interval to fetch the image in seconds
-    private float statusFetchRetrialInterval= 5f;
+    private float statusFetchRetrialInterval = 5f;
     string imageRequestUrl = EJConfig.serverURL + "/fetch_status";
     private string userId;
-    private bool uiFlag = false;
+
 
     internal void Init(ulong userId)
     {
@@ -33,29 +37,32 @@ public class EJStatusPanel : MonoBehaviour
 
     }
 
+    private void AssignJointHeadTransform()
+    {
+        Transform playerAvatarRig = transform.parent;
+        Transform localAvatar = playerAvatarRig.Find("LocalAvatar");
+        jointHead = localAvatar.Find("Joint Head");
+    }
+
     void Update()
     {
-        if (!uiFlag)
+        if (!jointHead)
+            AssignJointHeadTransform();
+        else
         {
-            // Initial setup for parenting and positioning the StatusCanvas
-            Transform playerAvatarRig = transform.parent;
-            Transform localAvatar = playerAvatarRig.Find("LocalAvatar");
-            Transform jointHead = localAvatar.Find("Joint Head");
+            Camera mainCamera = Camera.main;
 
-            if (jointHead)
-            {
-                transform.SetParent(jointHead, false); // Set 'worldPositionStays' to false to retain local orientation
+            // Calculate the target position with offset from the head
+            Vector3 targetPosition = jointHead.position + (mainCamera.transform.forward * distanceFromHead) + (Vector3.up * heightOffset);
+            // Smoothly transition to the target position
+            transform.position = Vector3.Lerp(transform.position, targetPosition, Time.deltaTime * positionLerpRate);
 
-                // Set local position and scale
-                RectTransform rectTransform = GetComponent<RectTransform>(); // Assuming this script is attached to a Canvas with a RectTransform
-                rectTransform.anchoredPosition3D = new Vector3(-0.18f, 2.24f, 0.06f);
-                rectTransform.localScale = new Vector3(0.05f, 0.05f, 1f); // Scale might need to be adjusted based on your canvas settings
-
-                // Set local rotation using Euler angles
-                rectTransform.localEulerAngles = new Vector3(-78.1f, -78.25f, -12.1f);
-
-                uiFlag = true;
-            }
+            // Determine the direction to look at, ideally towards the camera
+            Vector3 lookDirection = (transform.position - mainCamera.transform.position).normalized;
+            // Calculate the target rotation to look at the camera
+            Quaternion targetRotation = Quaternion.LookRotation(lookDirection, mainCamera.transform.up);
+            // Smoothly transition to the target rotation
+            transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, Time.deltaTime * rotationSlerpRate);
         }
     }
 

@@ -96,7 +96,7 @@ class LLMManager:
                     metric, uid, self.llm_dict[metric][uid].response, timestamp
                 )
                 self.graph_manager.save_graph(
-                    metric, uid, self.llm_dict[metric][uid].response, timestamp
+                    metric, uid, timestamp
                 )
 
     def get_response(self, metric, uid):

@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.Networking;
 using System.Collections;
@@ -12,10 +12,11 @@ public class EJStatusPanel : MonoBehaviour
     public Vector3 offsetFromCenter = new Vector3(0.81f, -0.46f, -1.02f);
     public float followSpeed = 5f;
     public RawImage displayImage;
+    public Text displaySummary;
 
-    private float statusFetchInterval = 10f; // Interval to fetch the image in seconds
+    private float statusFetchInterval = 5f; // Interval to fetch the image in seconds
     private float statusFetchRetrialInterval= 5f;
-    string imageRequestUrl = EJConfig.serverURL + "/fetch_status_image";
+    string imageRequestUrl = EJConfig.serverURL + "/fetch_status";
     private string userId;
     private bool uiFlag = false;
 
@@ -65,7 +66,7 @@ public class EJStatusPanel : MonoBehaviour
         {
             if (!string.IsNullOrEmpty(userId))
             {
-                yield return GetImage();
+                yield return GetStatus();
                 yield return new WaitForSeconds(statusFetchInterval);
             }
             else
@@ -75,7 +76,7 @@ public class EJStatusPanel : MonoBehaviour
         }
     }
 
-    IEnumerator GetImage()
+    IEnumerator GetStatus()
     {
         // Construct JSON data with the user ID
         string jsonData = JsonUtility.ToJson(new StatusRequest { UserId = userId });
@@ -92,13 +93,20 @@ public class EJStatusPanel : MonoBehaviour
 
             if (request.result == UnityWebRequest.Result.Success)
             {
-                // The response should be the image data
-                Texture2D texture = new Texture2D(2, 2); // Create a new Texture2D (the size will be replaced)
-                bool imageLoadSuccess = texture.LoadImage(request.downloadHandler.data); // Load image data into the texture
+                // Deserialize the JSON response
+                var response = JsonUtility.FromJson<StatusResponse>(request.downloadHandler.text);
+
+                // Decode the base64 image data
+                byte[] imageBytes = Convert.FromBase64String(response.ImageData);
+
+                // Load the image
+                Texture2D texture = new Texture2D(2, 2);
+                bool imageLoadSuccess = texture.LoadImage(imageBytes); // Use the decoded bytes
 
                 if (imageLoadSuccess)
                 {
-                    displayImage.texture = texture; // Set the texture to the display image
+                    displayImage.texture = texture;
+                    displaySummary.text = "내용 요약: "+response.SummaryText;
                 }
                 else
                 {

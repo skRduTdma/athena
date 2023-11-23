@@ -2,10 +2,10 @@ import time
 import asyncio
 import logging
 from models import *
-from utils import get_recent_status
+from utils import get_recent_status_image, get_recent_summary, get_encoded_image_from_path
 from llm_manager import LLMManager
 from frontend_utils import FrontendUtils
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from audio_processing import process_audio_chunk
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
@@ -53,13 +53,22 @@ def init_app(config):
             logger.error(f"upload_audio :: An error occurred: {e}")
             raise HTTPException(status_code=500, detail=str(e))
 
-    @app.post("/fetch_status_image")
-    async def fetch_status_image(status_request: StatusRequest):
-        if enable_llm:
-            file_path = get_recent_status(status_request.UserId)
-        else:
-            file_path = "status_test/radar_sample.png"
-        return FileResponse(file_path, media_type="image/png")
+    @app.post("/fetch_status")
+    async def fetch_status(status_request: StatusRequest):
+        try:
+            if enable_llm:
+                encoded_image = get_recent_status_image(status_request.UserId)
+                summary_text = get_recent_summary(status_request.UserId)
+            else:
+                encoded_image = get_encoded_image_from_path("status_test/radar_sample.png")
+                summary_text = "Sample summary text"
+                
+            return {
+                "ImageData": encoded_image,
+                "SummaryText": summary_text,
+            }
+        except Exception as e:
+            return JSONResponse(content={"error": str(e)}, status_code=500)
 
     # ---------- Frontend ---------- #
     # Configure CORS

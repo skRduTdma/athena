@@ -1,6 +1,7 @@
 import os
 import json
 import glob
+import base64
 import logging
 from datetime import datetime
 from pathlib import Path
@@ -90,7 +91,7 @@ def get_file_path(user_id: str, timestamp: int, file_type: str = "audio") -> str
         raise
 
 
-def get_recent_status(user_id: str):
+def get_recent_status_image(user_id: str):
     try:
         # Find the most recent discussion directory
         all_discussion_dirs = [
@@ -113,9 +114,47 @@ def get_recent_status(user_id: str):
         recent_graph_file = max(graph_files, key=os.path.getmtime)
 
         logger.info(f"Most recent graph file path: {recent_graph_file}")
-        return recent_graph_file
+        return get_encoded_image_from_path(recent_graph_file)
     except Exception as e:
         logger.error(
             f"An error occurred while retrieving the most recent graph status for {user_id}: {e}"
+        )
+        raise
+
+
+def get_encoded_image_from_path(image_path: str):
+    # Read and encode the image
+    with open(image_path, "rb") as image_file:
+        encoded_image = base64.b64encode(image_file.read()).decode("utf-8")
+    return encoded_image
+
+def get_recent_summary(user_id: str):
+    try:
+        # Find the most recent discussion directory
+        all_discussion_dirs = [
+            d
+            for d in Path(DATA_PATH).iterdir()
+            if d.is_dir() and "discussion_" in d.name
+        ]
+        recent_discussion_directory = all_discussion_dirs[-1]
+
+        summary_directory = os.path.join(
+            recent_discussion_directory, user_id, "summaries"
+        )
+        summary_files = glob.glob(os.path.join(summary_directory, "*.txt"))
+
+        if not summary_files:
+            raise FileNotFoundError("No summary files found for the user.")
+
+        recent_summary_file = max(summary_files, key=os.path.getmtime)
+        logger.info(f"Most recent summary file path: {recent_summary_file}")
+
+        with open(recent_summary_file, "r", encoding='utf-8') as file:
+            summary_text = file.read()
+
+        return summary_text
+    except Exception as e:
+        logger.error(
+            f"An error occurred while retrieving the most recent summary for {user_id}: {e}"
         )
         raise

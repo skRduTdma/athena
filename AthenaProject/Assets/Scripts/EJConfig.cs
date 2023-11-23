@@ -18,3 +18,10 @@ public class StatusRequest
 {
     public string UserId;
 }
+
+[Serializable]
+public class StatusResponse
+{
+    public string ImageData;
+    public string SummaryText;
+}

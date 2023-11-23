@@ -18,11 +18,12 @@ llm_manager = None
 graph_manager = None
 enable_llm = None
 last_active = {}
+audio_buffers = {}
 
 
 # Function to initialize the FastAPI app with configurations
 def init_app(config):
-    global llm_manager, graph_manager, enable_llm
+    global llm_manager, graph_manager, enable_llm, last_active, audio_buffers
 
     llm_manager = LLMManager(
         api_key=config["openai_api_key"],
@@ -39,7 +40,7 @@ def init_app(config):
     async def process_audio_upload(audio_data: AudioData):
         try:
             process_result = process_audio_chunk(
-                last_active, audio_data.UserId, audio_data.AudioChunk
+                last_active, audio_data.UserId, audio_data.AudioChunk, audio_buffers
             )
             if enable_llm and process_result["transcript"]:
                 print("putting dialogue after transcription")
@@ -58,13 +59,19 @@ def init_app(config):
         try:
             if enable_llm:
                 encoded_status = get_recent_image(status_request.UserId, "hat_status")
-                encoded_variations = get_recent_image(status_request.UserId, "hat_variation")
+                encoded_variations = get_recent_image(
+                    status_request.UserId, "hat_variation"
+                )
                 summary_text = get_recent_summary(status_request.UserId)
             else:
-                encoded_status = get_encoded_image_from_path("status_test/radar_sample.png")
-                encoded_variations = get_encoded_image_from_path("status_test/radar_sample.png")
+                encoded_status = get_encoded_image_from_path(
+                    "status_test/radar_sample.png"
+                )
+                encoded_variations = get_encoded_image_from_path(
+                    "status_test/radar_sample.png"
+                )
                 summary_text = "Sample summary text"
-                
+
             return {
                 "StatusImage": encoded_status,
                 "VariationImage": encoded_variations,

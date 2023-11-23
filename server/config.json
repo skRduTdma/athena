@@ -5,12 +5,12 @@
     "enable_llm": true
   },
   "dev_pilot": {
-    "uid_list": ["5869", "6235"],
+    "uid_list": ["6235", "7029", "7133"],
     "metric_list": ["hat", "summary"],
     "enable_llm": true
   },
   "pilot_study": {
-    "uid_list": ["6235", "7133"],
+    "uid_list": ["6235", "7029", "7133"],
     "metric_list": ["hat", "summary", "disqual", "contribution"],
     "enable_llm": true
   },

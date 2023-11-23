@@ -3,7 +3,7 @@ from api_routes import init_app
 from config import load_config, load_credentials
 
 # Load configuration and credentials
-current_config = load_config()["dev_test"]
+current_config = load_config()["dev_pilot"]
 current_config["openai_api_key"] = load_credentials()["openai_api_key"]
 
 # Initialize the FastAPI app with configuration

@@ -11,7 +11,7 @@ class GraphManager:
 
     def save_summary(self, uid, response, timestamp):
         file_path = get_file_path(uid, timestamp, "summary")
-        with open(file_path, "w") as file:
+        with open(file_path, "w", encoding='utf=8') as file:
             file.write(response)
 
     def save_metric(self, metric, uid, response, timestamp):

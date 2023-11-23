@@ -10,4 +10,4 @@ current_config["openai_api_key"] = load_credentials()["openai_api_key"]
 app = init_app(current_config)
 
 if __name__ == "__main__":
-    uvicorn.run("app:app", port=8000, log_level="debug", reload=True)
+    uvicorn.run("app:app", port=8000, reload=True)

@@ -45,9 +45,11 @@ Chatbot:
 """
 
 tem_summary = """I'll give you a dialogue.
-You have to summary the dialogue in Korean.
-Do not print anything except summary.
-Be as short as you can.
+You have to summarize the dialogue in Korean.
+Summarize the context within three sentences.
+This is the first-person recording of the discussion.
+Keep in mind that when writing a summary.
+Just give me the content of the summary.
 
 {chat_history_summary}
 Human: {human_input}

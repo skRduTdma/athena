@@ -56,4 +56,55 @@ Human: {human_input}
 Chatbot:
 """
 
-tem_dict = {"hat":tem_hat,"disqual":tem_disqual,"summary":tem_summary}
+tem_recommend = {}
+
+tem_recommend["red"] = ("""I'm going to give you a summary of my brainstorming about {topic}.
+                        All you need to do is recommend 5 more detailed topics to talk about.
+                        I hope these 5 are based on the summary much and can make as emotional brainstorming as possible.
+                        Give me just 5 options.
+
+                        Summary: {chat_summary}
+                        Chatbot:""")
+
+tem_recommend["white"] = ("""I'm going to give you a summary of my brainstorming about {topic}.
+                        All you need to do is recommend 5 more detailed topics to talk about.
+                        I hope these 5 are based on the summary much and can make as rational brainstorming as possible.
+                        Give me just 5 options.
+                        
+                        Summary: {chat_summary}
+                        Chatbot:""")
+
+tem_recommend["blue"] = ("""I'm going to give you a summary of my brainstorming about {topic}.
+                        All you need to do is recommend 5 more detailed topics to talk about.
+                        I hope these 5 are based on the summary much and can make as organized brainstorming as possible.
+                        Give me just 5 options.
+
+                        Summary: {chat_summary}
+                        Chatbot:""")
+
+tem_recommend["green"] = ("""I'm going to give you a summary of my brainstorming about {topic}.
+                        All you need to do is recommend 5 more detailed topics to talk about.
+                        I hope these 5 are based on the summary much and can make as creative brainstorming as possible.
+                        Give me just 5 options.
+
+                        Summary: {chat_summary}
+                        Chatbot:""")
+
+tem_recommend["black"] = ("""I'm going to give you a summary of my brainstorming about {topic}.
+                        All you need to do is recommend 5 more detailed topics to talk about.
+                        I hope these 5 are based on the summary much and can make as pessimistic brainstorming as possible.
+                        Give me just 5 options.
+
+                        Summary: {chat_summary}
+                        Chatbot:""")
+
+tem_recommend["yellow"] = ("""I'm going to give you a summary of my brainstorming about {topic}.
+                        All you need to do is recommend 5 more detailed topics to talk about.
+                        I hope these 5 are based on the summary much and can make as optimistic brainstorming as possible.
+                        Give me just 5 options.
+
+                        Summary: {chat_summary}
+                        Chatbot:""")
+
+tem_dict = {"hat":tem_hat,"disqual":tem_disqual,"summary":tem_summary, "recommend":tem_recommend}
+

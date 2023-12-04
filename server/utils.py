@@ -81,6 +81,9 @@ def get_file_path(user_id: str, timestamp: int, file_type: str = "audio") -> str
         elif file_type == "summary":
             file_subdirectory = specific_directory / "summaries"
             file_name = f"summary_{formatted_time}.txt"
+        elif file_type[:9] == "recommend":
+            file_subdirectory = specific_directory / "recommends"
+            file_name = f"recommend_{formatted_time}.txt"
         else:
             raise ValueError(f"Invalid file type specified: {file_type}")
 

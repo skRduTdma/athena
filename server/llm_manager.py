@@ -12,7 +12,7 @@ logger = logging.getLogger(__name__)
 
 
 class MyLLM:
-    def __init__(self, api_key, metric, uid):
+    def __init__(self, api_key, metric, uid, topic, col=""):
         self.api_key = api_key
         self.metric = metric
         self.uid = uid
@@ -21,6 +21,18 @@ class MyLLM:
         window_size = 0
         if metric == "summary":
             window_size = 5
+        elif metric == "recommend":
+            prompt = PromptTemplate(
+                input_variables=["topic","chat_summary"],
+                template=tem_dict[metric][col],
+            )
+            prompt.format(topic=topic)
+            llm = ChatOpenAI(openai_api_key=self.api_key)
+            self.llm_chain = LLMChain(
+                llm=llm,
+                prompt=prompt,
+            )
+            return
         else:
             window_size = 3
 
@@ -31,7 +43,7 @@ class MyLLM:
         self.memory = ConversationBufferWindowMemory(
             k=window_size, memory_key="chat_history_" + metric
         )
-        llm = ChatOpenAI(model="gpt-4", openai_api_key=self.api_key)
+        llm = ChatOpenAI(openai_api_key=self.api_key)
         self.llm_chain = LLMChain(
             llm=llm,
             prompt=prompt,
@@ -40,7 +52,7 @@ class MyLLM:
 
 
 class LLMManager:
-    def __init__(self, api_key, uid_list, metric_list):
+    def __init__(self, api_key, uid_list, metric_list, topic='saving water'):
         self.llm_dict = {}
         self.uid_list = uid_list
         self.metric_list = metric_list
@@ -52,9 +64,13 @@ class LLMManager:
             self.llm_dict[metric] = {}
             if metric == "hat" or metric == "summary":
                 for uid in uid_list:
-                    self.llm_dict[metric][uid] = MyLLM(api_key, metric, uid)
+                    self.llm_dict[metric][uid] = MyLLM(api_key, metric, uid, topic)
             elif metric == "disqual":
-                self.llm_dict[metric]["group"] = MyLLM(api_key, metric, "group")
+                self.llm_dict[metric]["group"] = MyLLM(api_key, metric, "group", topic)
+            elif metric == "recommend":
+                self.llm_dict[metric][uid] = {}
+                for col in ["red","white","blue","green","black","yellow"]:
+                    self.llm_dict[metric][uid][col] = MyLLM(api_key, metric, uid, topic, col)
 
     def put_dialogue(self, dialogue, uid, timestamp):
         if uid == "group":
@@ -80,10 +96,17 @@ class LLMManager:
                     )
                     self.llm_dict[metric][uid].thread.start()
 
-    def update_inference(self, dialogue, metric, uid, timestamp):
-        if metric != "contribution":
-            self.llm_dict[metric][uid].response = self.llm_dict[metric][
-                uid
+    def update_inference(self, dialogue, metric, uid, timestamp, color=""):
+        if metric == "recommend":
+            self.llm_dict[metric][uid][color].response = self.llm_dict[metric][uid
+            ].llm_chain.predict(chat_summary=self.get_response("summary",uid))
+
+            self.graph_manager.save_recommend(
+                uid, self.llm_dict[metric][uid][color].response, timestamp, color
+            )
+            
+        elif metric != "contribution":
+            self.llm_dict[metric][uid].response = self.llm_dict[metric][uid
             ].llm_chain.predict(human_input=dialogue)
 
             if metric == "summary":

@@ -10,6 +10,11 @@ class GraphManager:
     def __init__(self, uid_list):
         self.uid_list = uid_list
 
+    def save_recommend(self, uid, response, timestamp, color):
+        file_path = get_file_path(uid, timestamp, "recommendation_"+color)
+        with open(file_path, "w", encoding="utf=8") as file:
+            file.write(response)
+
     def save_summary(self, uid, response, timestamp):
         file_path = get_file_path(uid, timestamp, "summary")
         with open(file_path, "w", encoding="utf=8") as file:

@@ -1,25 +1,23 @@
 import re
 import json
 import torch
-from faster_whisper import WhisperModel
-
-device = "cuda" if torch.cuda.is_available() else "cpu"
-print(f"STTManager :: using device {device}")
-
+import whisperx
 
 class STTManager:
     def __init__(self):
-        model_size = "large-v2"
-        self.model = WhisperModel(model_size, device=device, compute_type="float16")
+        self.device = "cuda" if torch.cuda.is_available() else "cpu"
+        print(f"STTManager :: using device {self.device}")
+        self.model = whisperx.load_model("large-v2", self.device, compute_type="float16")
 
     def transcribe_audio(self, audio_file_path):
-        # Transcribe the audio
-        segments, _ = self.model.transcribe(audio=audio_file_path, language="ko")
-        result = ""
-        for segment in segments:
-            result += segment.text + "\n"
+        # Load and transcribe the audio using whisperx
+        audio = whisperx.load_audio(audio_file_path)
+        result = self.model.transcribe(audio, batch_size=1, language="ko")
+        transcribed_text = ""
+        for segment in result["segments"]:
+            transcribed_text += segment['text'] + "\n"
 
-        return result
+        return transcribed_text
 
     def extract_details_from_path(self, path):
         # Regex to match the pattern "user_id/timestamp" in the file path

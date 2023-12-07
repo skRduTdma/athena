@@ -11,3 +11,5 @@ stt_test/
 merged_*/
 status_test/
 test.py
+
+*_test.ipynb

@@ -5,9 +5,8 @@ from datetime import datetime
 import matplotlib.pyplot as plt
 from utils import get_file_path, get_formatted_timestr, ensure_json_file_and_load
 
-
 class GraphManager:
-    def __init__(self, uid_list):
+    def __init__(self, uid_list):   # 네글자 스트링, 숫자
         self.uid_list = uid_list
 
     def save_recommend(self, uid, response, timestamp, color):
@@ -28,10 +27,7 @@ class GraphManager:
             hat_dict[formatted_timestr] = list(map(int, response.split()))
             with open(json_path, "w") as file:
                 json.dump(hat_dict, file)
-        elif metric == "contribution":
-            pass
-
-        else:  # novelty, relevance, workability
+        else:  # contribution, novelty, relevance, workability
             pass
 
     def save_graph(self, metric, uid, timestamp):
@@ -39,15 +35,12 @@ class GraphManager:
             json_path = get_file_path(uid, timestamp, "hat")
             formatted_timestr = get_formatted_timestr(timestamp)
             hat_dict = ensure_json_file_and_load(json_path)
-            v = hat_dict[formatted_timestr]
-            self.save_hat_status(v, uid, timestamp)
+            self.save_hat_status(hat_dict[formatted_timestr], uid, timestamp)
             self.save_hat_variations(hat_dict, uid, timestamp)
 
-        elif metric == "contribution":
+        else:  # contribution, novelty, relevance, workability
             pass
 
-        else:  # novelty, relevance, workability
-            pass
 
     def save_hat_status(self, v, uid, timestamp):
         # Define pairs and colors for the bars
@@ -57,7 +50,6 @@ class GraphManager:
             ["#4363d8", "#3cb44b"],
             ["#000000", "#ffe119"],
         ]
-        edge_color = "#000000"  # Black edge color for bars for better visibility
 
         # Create the figure with transparent background and arrange the axes horizontally
         fig, axs = plt.subplots(3, 1, figsize=(9, 6), facecolor="none")
@@ -70,39 +62,7 @@ class GraphManager:
         # Plotting each pair of bars with their respective colors and labels
         bar_width = 0.55  # Full width of the bars for better visibility
         for i, (pair, value, color) in enumerate(zip(pairs, values, new_colors)):
-            axs[i].barh(
-                pair,
-                value[0],
-                color=color[0],
-                edgecolor=edge_color,
-                linewidth=0.5,
-                height=bar_width,
-            )
-            axs[i].barh(
-                pair,
-                value[1],
-                left=value[0],
-                color=color[1],
-                edgecolor=edge_color,
-                linewidth=0.5,
-                height=bar_width,
-            )
-            axs[i].set_title(
-                pair,
-                fontdict={"fontsize": 14, "fontweight": "bold"},
-                position=(0.5, 1.1),
-            )
-            axs[i].get_xaxis().set_ticks([])  # Remove x-ticks
-            axs[i].get_yaxis().set_ticks([])  # Remove y-ticks
-            axs[i].set_ylim(-0.5, 0.5)  # Adjust y-axis limits to make the bars wider
-            axs[i].patch.set_alpha(
-                0
-            )  # Set individual subplot background to transparent
-            axs[i].spines["top"].set_visible(False)
-            axs[i].spines["right"].set_visible(False)
-            axs[i].spines["bottom"].set_visible(False)
-            axs[i].spines["left"].set_visible(False)
-            axs[i].get_yaxis().set_visible(False)
+            self.plot_bar_pair(axs[i], bar_width, pair, value, color)
 
         # Set the overall title with increased spacing to account for the repositioned subplots
         plt.suptitle(
@@ -111,6 +71,43 @@ class GraphManager:
 
         file_path = get_file_path(uid, timestamp, "hat_status")
         plt.savefig(file_path, bbox_inches="tight", pad_inches=0.1, transparent=True)
+
+    def plot_bar_pair(self, ax, bar_width, pair, value, color):
+        edge_color = "#000000"  # Black edge color for bars for better visibility
+
+        ax.barh(
+                pair,
+                value[0],
+                color=color[0],
+                edgecolor=edge_color,
+                linewidth=0.5,
+                height=bar_width,
+            )
+        ax.barh(
+                pair,
+                value[1],
+                left=value[0],
+                color=color[1],
+                edgecolor=edge_color,
+                linewidth=0.5,
+                height=bar_width,
+            )
+        ax.set_title(
+                pair,
+                fontdict={"fontsize": 14, "fontweight": "bold"},
+                position=(0.5, 1.1),
+            )
+        ax.get_xaxis().set_ticks([])  # Remove x-ticks
+        ax.get_yaxis().set_ticks([])  # Remove y-ticks
+        ax.set_ylim(-0.5, 0.5)  # Adjust y-axis limits to make the bars wider
+        ax.patch.set_alpha(
+                0
+            )  # Set individual subplot background to transparent
+        ax.spines["top"].set_visible(False)
+        ax.spines["right"].set_visible(False)
+        ax.spines["bottom"].set_visible(False)
+        ax.spines["left"].set_visible(False)
+        ax.get_yaxis().set_visible(False)
 
     def save_hat_variations(self, data, uid, timestamp):
         # Function to apply a simple moving average for smoothing

@@ -5,9 +5,16 @@ from datetime import datetime
 import matplotlib.pyplot as plt
 from utils import get_file_path, get_formatted_timestr, ensure_json_file_and_load
 
+from graph_painter import *
+
 class GraphManager:
     def __init__(self, uid_list):   # 네글자 스트링, 숫자
         self.uid_list = uid_list
+        self.painter = Painter().
+            add_plotter("hat_status", BasicHatStatusPlotter()).
+            add_plotter("hat_variation", BasicHatVariationPlotter())
+        self.hat_status_plotter = BasicHatStatusPlotter()
+        self.hat_variation_plotter = BasicHatVariationPlotter()
 
     def save_recommend(self, uid, response, timestamp, color):
         file_path = get_file_path(uid, timestamp, "recommendation_"+color)
@@ -41,187 +48,21 @@ class GraphManager:
         else:  # contribution, novelty, relevance, workability
             pass
 
+    def save_plot(self, metric, uid, timestep, data):
+        self.painter.metric = metric
+        fig = self.painter.create_plot(data)
+        file_path = get_file_path(uid, timestamp, metric)
+        fig.savefig(file_path, **self.painter.get_saving_options())
 
-    def save_hat_status(self, v, uid, timestamp):
-        # Define pairs and colors for the bars
-        pairs = ["red/white", "blue/green", "black/yellow"]
-        new_colors = [
-            ["#e6194B", "#dddddd"],
-            ["#4363d8", "#3cb44b"],
-            ["#000000", "#ffe119"],
-        ]
-
-        # Create the figure with transparent background and arrange the axes horizontally
-        fig, axs = plt.subplots(3, 1, figsize=(9, 6), facecolor="none")
-        fig.subplots_adjust(hspace=0.15)  # Add space between plots
-        fig.patch.set_alpha(0)
-
-        # Extracting values for each pair
-        values = [[v[0], v[1]], [v[2], v[3]], [v[4], v[5]]]
-
-        # Plotting each pair of bars with their respective colors and labels
-        bar_width = 0.55  # Full width of the bars for better visibility
-        for i, (pair, value, color) in enumerate(zip(pairs, values, new_colors)):
-            self.plot_bar_pair(axs[i], bar_width, pair, value, color)
-
-        # Set the overall title with increased spacing to account for the repositioned subplots
-        plt.suptitle(
-            "Six Hats Results", y=1, fontsize=18, color="black", fontweight="bold"
-        )
-
+    '''
+    def save_hat_status(self, data, uid, timestamp):
+        fig = self.hat_status_plotter.create_plot(data)
         file_path = get_file_path(uid, timestamp, "hat_status")
-        plt.savefig(file_path, bbox_inches="tight", pad_inches=0.1, transparent=True)
+        fig.savefig(file_path, **self.hat_status_plotter.get_saving_options())
 
-    def plot_bar_pair(self, ax, bar_width, pair, value, color):
-        edge_color = "#000000"  # Black edge color for bars for better visibility
-
-        ax.barh(
-                pair,
-                value[0],
-                color=color[0],
-                edgecolor=edge_color,
-                linewidth=0.5,
-                height=bar_width,
-            )
-        ax.barh(
-                pair,
-                value[1],
-                left=value[0],
-                color=color[1],
-                edgecolor=edge_color,
-                linewidth=0.5,
-                height=bar_width,
-            )
-        ax.set_title(
-                pair,
-                fontdict={"fontsize": 14, "fontweight": "bold"},
-                position=(0.5, 1.1),
-            )
-        ax.get_xaxis().set_ticks([])  # Remove x-ticks
-        ax.get_yaxis().set_ticks([])  # Remove y-ticks
-        ax.set_ylim(-0.5, 0.5)  # Adjust y-axis limits to make the bars wider
-        ax.patch.set_alpha(
-                0
-            )  # Set individual subplot background to transparent
-        ax.spines["top"].set_visible(False)
-        ax.spines["right"].set_visible(False)
-        ax.spines["bottom"].set_visible(False)
-        ax.spines["left"].set_visible(False)
-        ax.get_yaxis().set_visible(False)
-
+    
     def save_hat_variations(self, data, uid, timestamp):
-        # Function to apply a simple moving average for smoothing
-        def smooth_values(values, window_size=2):
-            smoothed_values = np.convolve(
-                values, np.ones(window_size) / window_size, mode="valid"
-            )
-            smoothed_values = np.append(smoothed_values, smoothed_values[-1])
-            return smoothed_values
-
-        # Parse timestamps and sort the data by time
-        timestamps = [datetime.strptime(ts, "%y%m%d_%H%M%S") for ts in data.keys()]
-        sorted_indices = np.argsort(timestamps)
-        sorted_timestamps = np.array(timestamps)[sorted_indices]
-
-        # Calculating differences and smoothing
-        red_white_diff = smooth_values(
-            [data[key][0] - data[key][1] for key in sorted(data.keys())]
-        )
-        blue_green_diff = smooth_values(
-            [data[key][2] - data[key][3] for key in sorted(data.keys())]
-        )
-        black_yellow_diff = smooth_values(
-            [data[key][4] - data[key][5] for key in sorted(data.keys())]
-        )
-
-        # Determine the min and max values for y-axis adjustment
-        all_diffs = np.concatenate([red_white_diff, blue_green_diff, black_yellow_diff])
-        y_min, y_max = all_diffs.min(), all_diffs.max()
-
-        # Adjust margins for clarity
-        y_margin = (y_max - y_min) * 0.1
-        y_min -= y_margin
-        y_max += y_margin
-
-        # Define the color for each value based on its sign
-        def get_color(value, positive_color, negative_color):
-            return positive_color if value >= 0 else negative_color
-
-        # Create subplots with a transparent background
-        fig, axs = plt.subplots(3, 1, figsize=(5.5, 7), facecolor="none")
-        fig.patch.set_alpha(0)
-
-        # Colors for the dots and areas
-        colors = {
-            "red_white": ("red", "white"),
-            "blue_green": ("blue", "green"),
-            "black_yellow": ("black", "yellow"),
-        }
-
-        # Plot each metric
-        for ax, diffs, title, (positive_color, negative_color) in zip(
-            axs,
-            [red_white_diff, blue_green_diff, black_yellow_diff],
-            ["Red/White", "Blue/Green", "Black/Yellow"],
-            [colors["red_white"], colors["blue_green"], colors["black_yellow"]],
-        ):
-            dot_colors = [
-                get_color(val, positive_color, negative_color) for val in diffs
-            ]
-            ax.plot(
-                sorted_timestamps,
-                diffs,
-                label=title,
-                color=positive_color,
-                linestyle="-",
-                marker="o",
-                markersize=5,
-            )
-            ax.scatter(
-                sorted_timestamps, diffs, color=dot_colors, edgecolor="black", zorder=5
-            )
-            ax.fill_between(
-                sorted_timestamps,
-                diffs,
-                0,
-                where=(diffs >= 0),
-                color=positive_color,
-                alpha=0.3,
-                interpolate=True,
-            )
-            ax.fill_between(
-                sorted_timestamps,
-                diffs,
-                0,
-                where=(diffs < 0),
-                color=negative_color,
-                alpha=0.3,
-                interpolate=True,
-            )
-
-            # Add title text at the bottom of each subplot
-            ax.text(
-                0.5,
-                -0.1,
-                f"{title} Variation Over Time",
-                ha="center",
-                va="top",
-                transform=ax.transAxes,
-                fontsize=14,
-                fontweight="bold",
-            )
-            ax.set_ylim(y_min, y_max)  # Adjusted y-axis limits
-            ax.set_facecolor("none")
-            ax.get_xaxis().set_ticks([])
-            ax.get_yaxis().set_ticks([])
-            ax.spines["top"].set_visible(False)
-            ax.spines["right"].set_visible(False)
-            ax.spines["bottom"].set_visible(False)
-            ax.spines["left"].set_visible(False)
-
-        # fig.suptitle('Temporal Variation of Metric Values', fontsize=16)
-        fig.autofmt_xdate()
-        fig.tight_layout()
-
+        fig = self.hat_variation_plotter.create_plot(data)
         file_path = get_file_path(uid, timestamp, "hat_variation")
-        plt.savefig(file_path, transparent=True)
+        fig.savefig(file_path, **self.hat_variation_plotter.get_saving_options())
+    '''

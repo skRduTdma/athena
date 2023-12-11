@@ -134,7 +134,7 @@ def get_encoded_image_from_path(image_path: str):
         encoded_image = base64.b64encode(image_file.read()).decode("utf-8")
     return encoded_image
 
-def get_recent_summary(user_id: str):
+def get_recent_text(user_id: str, file_type: str = "summary"):
     try:
         # Find the most recent discussion directory
         all_discussion_dirs = [
@@ -144,23 +144,29 @@ def get_recent_summary(user_id: str):
         ]
         recent_discussion_directory = all_discussion_dirs[-1]
 
-        summary_directory = os.path.join(
-            recent_discussion_directory, user_id, "summaries"
-        )
-        summary_files = glob.glob(os.path.join(summary_directory, "*.txt"))
+        # Determine the specific directory based on file type
+        if file_type == "summary":
+            specific_directory = os.path.join(recent_discussion_directory, user_id, "summaries")
+        elif file_type[:9] == "recommend":
+            specific_directory = os.path.join(recent_discussion_directory, user_id, "recommends")
+        else:
+            raise ValueError(f"Invalid file type specified: {file_type}")
 
-        if not summary_files:
-            raise FileNotFoundError("No summary files found for the user.")
+        file_pattern = os.path.join(specific_directory, f"{file_type}_*.txt")
+        file_list = glob.glob(file_pattern)
 
-        recent_summary_file = max(summary_files, key=os.path.getmtime)
-        logger.info(f"Most recent summary file path: {recent_summary_file}")
+        if not file_list:
+            raise FileNotFoundError(f"No {file_type} files found for the user.")
 
-        with open(recent_summary_file, "r", encoding='utf-8') as file:
-            summary_text = file.read()
+        recent_file = max(file_list, key=os.path.getmtime)
+        logger.info(f"Most recent {file_type} file path: {recent_file}")
 
-        return summary_text
+        with open(recent_file, "r", encoding='utf-8') as file:
+            file_content = file.read()
+
+        return file_content
     except Exception as e:
         logger.error(
-            f"An error occurred while retrieving the most recent summary for {user_id}: {e}"
+            f"An error occurred while retrieving the most recent {file_type} for {user_id}: {e}"
         )
         raise

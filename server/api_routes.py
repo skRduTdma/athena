@@ -2,7 +2,7 @@ import time
 import asyncio
 import logging
 from models import *
-from utils import get_recent_image, get_recent_summary, get_encoded_image_from_path
+from utils import get_recent_image, get_recent_text, get_encoded_image_from_path
 from llm_manager import LLMManager
 from frontend_utils import FrontendUtils
 from fastapi.responses import FileResponse, JSONResponse
@@ -58,11 +58,22 @@ def init_app(config):
     async def fetch_status(status_request: StatusRequest):
         try:
             if enable_llm:
-                encoded_status = get_recent_image(status_request.UserId, "hat_status")
-                encoded_variations = get_recent_image(
-                    status_request.UserId, "hat_variation"
+                # encoded_status = get_recent_image(status_request.UserId, "hat_status")
+                # encoded_variations = get_recent_image(
+                #     status_request.UserId, "hat_variation"
+                # )
+                encoded_status = get_encoded_image_from_path(
+                    "status_test/radar_sample.png"
                 )
-                summary_text = get_recent_summary(status_request.UserId)
+                encoded_variations = get_encoded_image_from_path(
+                    "status_test/radar_sample.png"
+                )
+                summary_text = get_recent_text(
+                    status_request.UserId, file_type="summary"
+                )
+                recommend_text = get_recent_text(
+                    status_request.UserId, file_type="recommend"
+                )
             else:
                 encoded_status = get_encoded_image_from_path(
                     "status_test/radar_sample.png"
@@ -71,11 +82,13 @@ def init_app(config):
                     "status_test/radar_sample.png"
                 )
                 summary_text = "Sample summary text"
+                recommend_text = "Sample recommendation text"
 
             return {
                 "StatusImage": encoded_status,
                 "VariationImage": encoded_variations,
                 "SummaryText": summary_text,
+                "RecommendText": recommend_text,
             }
         except Exception as e:
             return JSONResponse(content={"error": str(e)}, status_code=500)

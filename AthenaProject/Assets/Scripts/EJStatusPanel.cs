@@ -11,6 +11,7 @@ public class EJStatusPanel : MonoBehaviour
     public RawImage displayStatus;
     public RawImage displayVariation;
     public Text displaySummary;
+    public Text displayRecommendation;
 
     // UI Panel Positioning and Following Effect
     Transform jointHead = null;
@@ -119,6 +120,7 @@ public class EJStatusPanel : MonoBehaviour
                     displayStatus.texture = statusTexture;
                     displayVariation.texture = variationTexture;
                     displaySummary.text = "내용 요약: "+response.SummaryText;
+                    displayRecommendation.text = "추천 내용: " + response.RecommendText;
                 }
                 else
                 {

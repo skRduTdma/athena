@@ -17,6 +17,7 @@ class MyLLM:
         self.metric = metric
         self.uid = uid
         self.response = ""
+        self.topic = topic
 
         window_size = 0
         if metric == "summary":
@@ -26,7 +27,7 @@ class MyLLM:
                 input_variables=["topic","chat_summary"],
                 template=tem_dict[metric][col],
             )
-            prompt.format(topic=topic)
+            prompt.format(topic=topic, chat_summary="")
             llm = ChatOpenAI(openai_api_key=self.api_key)
             self.llm_chain = LLMChain(
                 llm=llm,
@@ -68,11 +69,12 @@ class LLMManager:
             elif metric == "disqual":
                 self.llm_dict[metric]["group"] = MyLLM(api_key, metric, "group", topic)
             elif metric == "recommend":
-                self.llm_dict[metric][uid] = {}
-                for col in ["red","white","blue","green","black","yellow"]:
-                    self.llm_dict[metric][uid][col] = MyLLM(api_key, metric, uid, topic, col)
+                for uid in uid_list:
+                    self.llm_dict[metric][uid] = {}
+                    for col in ["red","white","blue","green","black","yellow"]:
+                        self.llm_dict[metric][uid][col] = MyLLM(api_key, metric, uid, topic, col)
 
-    def put_dialogue(self, dialogue, uid, timestamp):
+    def put_dialogue(self, dialogue, uid, timestamp, color="green"):
         if uid == "group":
             for metric in self.metric_list:
                 if metric == "disqual":
@@ -95,12 +97,29 @@ class LLMManager:
                         args=(dialogue, metric, uid, timestamp),
                     )
                     self.llm_dict[metric][uid].thread.start()
+                elif metric == "recommend":
+                    llm_instance = self.llm_dict[metric][uid].get(color)  # Safely get the MyLLM instance
+                    if llm_instance:
+                        llm_instance.thread = threading.Thread(
+                            target=self.update_inference,
+                            args=(dialogue, metric, uid, timestamp, color),
+                        )
+                        llm_instance.thread.start()
 
     def update_inference(self, dialogue, metric, uid, timestamp, color=""):
         if metric == "recommend":
-            self.llm_dict[metric][uid][color].response = self.llm_dict[metric][uid
-            ].llm_chain.predict(chat_summary=self.get_response("summary",uid))
-
+            llm_instance = self.llm_dict[metric][uid].get(color) 
+            if llm_instance:
+                topic = llm_instance.topic
+                chat_summary = self.get_response("summary", uid)
+                llm_instance.response = llm_instance.llm_chain.predict(topic=topic, chat_summary=chat_summary)
+                self.graph_manager.save_recommend(
+                    uid, llm_instance.response, timestamp, color
+                )
+            else:
+                # Handle the case where llm_instance is not found
+                print(f"LLM instance for {color} not found in {uid}")
+            
             self.graph_manager.save_recommend(
                 uid, self.llm_dict[metric][uid][color].response, timestamp, color
             )

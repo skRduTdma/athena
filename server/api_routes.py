@@ -9,6 +9,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from audio_processing import process_audio_chunk
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+from game_status_manager import GameStatusManager
 
 logging.basicConfig(level=logging.WARNING)
 logger = logging.getLogger(__name__)
@@ -19,11 +20,12 @@ graph_manager = None
 enable_llm = None
 last_active = {}
 audio_buffers = {}
+game_status_manager = GameStatusManager()
 
 
 # Function to initialize the FastAPI app with configurations
 def init_app(config):
-    global llm_manager, graph_manager, enable_llm, last_active, audio_buffers
+    global llm_manager, graph_manager, enable_llm, last_active, audio_buffers, game_status_manager
 
     llm_manager = LLMManager(
         api_key=config["openai_api_key"],
@@ -120,5 +122,19 @@ def init_app(config):
                 discussion_date, user_id
             )
         }
+
+    @app.get("/get_game_status")
+    def get_game_status():
+        return game_status_manager.get_current_status()
+
+    @app.post("/update_hat")
+    def update_hat():
+        game_status_manager.update_hat()
+        return {"message": "Hat color updated"}
+
+    @app.post("/set_scenario")
+    def set_scenario(scenario: str):
+        game_status_manager.set_scenario(scenario)
+        return {"message": "Scenario set"}
 
     return app

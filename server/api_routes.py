@@ -1,36 +1,28 @@
-import time
-import asyncio
 import logging
 from models import *
-from utils import get_recent_image, get_recent_text, get_encoded_image_from_path
 from llm_manager import LLMManager
 from frontend_utils import FrontendUtils
-from fastapi.responses import FileResponse, JSONResponse
-from audio_processing import process_audio_chunk
+from fastapi.responses import JSONResponse
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from game_status_manager import GameStatusManager
+from discussion_manager import DiscussionManager
+from audio_processor import AudioProcessor
 
 logging.basicConfig(level=logging.WARNING)
 logger = logging.getLogger(__name__)
 
-# Initialize these as None, to be set via the init_app function
-llm_manager = None
-graph_manager = None
-enable_llm = None
-last_active = {}
-audio_buffers = {}
-game_status_manager = GameStatusManager()
-
 
 # Function to initialize the FastAPI app with configurations
 def init_app(config):
-    global llm_manager, graph_manager, enable_llm, last_active, audio_buffers, game_status_manager
-
+    game_status_manager = GameStatusManager()
+    discussion_manager = DiscussionManager()
+    audio_processor = AudioProcessor(discussion_manager=discussion_manager)
     llm_manager = LLMManager(
         api_key=config["openai_api_key"],
         uid_list=config["uid_list"],
         metric_list=config["metric_list"],
+        discussion_manager=discussion_manager,
     )
     enable_llm = config["enable_llm"]
 
@@ -41,17 +33,18 @@ def init_app(config):
     @app.post("/upload_audio")
     async def process_audio_upload(audio_data: AudioData):
         try:
-            process_result = process_audio_chunk(
-                last_active, audio_data.UserId, audio_data.AudioChunk, audio_buffers
+            discussion_manager.update_active(audio_data.UserId)
+            process_result = audio_processor.process_audio_chunk(
+                audio_data.UserId, audio_data.AudioChunk
             )
-            if enable_llm and process_result["transcript"]:
+            if enable_llm and process_result.transcript:
                 print("putting dialogue after transcription")
                 llm_manager.put_dialogue(
-                    process_result["transcript"],
+                    process_result.transcript,
                     audio_data.UserId,
-                    process_result["timestamp"],
+                    process_result.timestamp,
                 )
-            return {"message": process_result["message"]}
+            return {"message": process_result.message}
         except Exception as e:
             logger.error(f"upload_audio :: An error occurred: {e}")
             raise HTTPException(status_code=500, detail=str(e))
@@ -59,38 +52,9 @@ def init_app(config):
     @app.post("/fetch_status")
     async def fetch_status(status_request: StatusRequest):
         try:
-            if enable_llm:
-                # encoded_status = get_recent_image(status_request.UserId, "hat_status")
-                # encoded_variations = get_recent_image(
-                #     status_request.UserId, "hat_variation"
-                # )
-                encoded_status = get_encoded_image_from_path(
-                    "status_test/radar_sample.png"
-                )
-                encoded_variations = get_encoded_image_from_path(
-                    "status_test/radar_sample.png"
-                )
-                summary_text = get_recent_text(
-                    status_request.UserId, file_type="summary"
-                )
-                recommend_text = get_recent_text(
-                    status_request.UserId, file_type="recommend"
-                )
-            else:
-                encoded_status = get_encoded_image_from_path(
-                    "status_test/radar_sample.png"
-                )
-                encoded_variations = get_encoded_image_from_path(
-                    "status_test/radar_sample.png"
-                )
-                summary_text = "Sample summary text"
-                recommend_text = "Sample recommendation text"
-
+            dashboard = discussion_manager.get_recent_dashboard(status_request.UserId, 'test')
             return {
-                "StatusImage": encoded_status,
-                "VariationImage": encoded_variations,
-                "SummaryText": summary_text,
-                "RecommendText": recommend_text,
+                "StatusImage": dashboard,
             }
         except Exception as e:
             return JSONResponse(content={"error": str(e)}, status_code=500)

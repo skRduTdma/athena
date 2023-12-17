@@ -3,7 +3,7 @@ from langchain.chains import LLMChain
 from langchain.chat_models import ChatOpenAI
 from langchain.memory import ConversationBufferWindowMemory
 from langchain.prompts import PromptTemplate
-from graph_manager import GraphManager
+from discussion_manager import DiscussionManager
 from template import *
 import logging
 
@@ -53,13 +53,13 @@ class MyLLM:
 
 
 class LLMManager:
-    def __init__(self, api_key, uid_list, metric_list, topic='saving water'):
+    def __init__(self, api_key, uid_list, metric_list, discussion_manager, topic='saving water'):
         self.llm_dict = {}
         self.uid_list = uid_list
         self.metric_list = metric_list
         self.summary_flag = False
         self.summary_dialogue = ""
-        self.graph_manager = GraphManager(uid_list)
+        self.discussion_manager = discussion_manager
 
         for metric in self.metric_list:
             self.llm_dict[metric] = {}
@@ -113,14 +113,14 @@ class LLMManager:
                 topic = llm_instance.topic
                 chat_summary = self.get_response("summary", uid)
                 llm_instance.response = llm_instance.llm_chain.predict(topic=topic, chat_summary=chat_summary)
-                self.graph_manager.save_recommend(
+                self.discussion_manager.save_recommend(
                     uid, llm_instance.response, timestamp, color
                 )
             else:
                 # Handle the case where llm_instance is not found
                 print(f"LLM instance for {color} not found in {uid}")
             
-            self.graph_manager.save_recommend(
+            self.discussion_manager.save_recommend(
                 uid, self.llm_dict[metric][uid][color].response, timestamp, color
             )
             
@@ -129,15 +129,15 @@ class LLMManager:
             ].llm_chain.predict(human_input=dialogue)
 
             if metric == "summary":
-                self.graph_manager.save_summary(
+                self.discussion_manager.save_summary(
                     uid, self.llm_dict[metric][uid].response, timestamp
                 )
 
             elif metric == "hat":
-                self.graph_manager.save_metric(
+                self.discussion_manager.save_metric(
                     metric, uid, self.llm_dict[metric][uid].response, timestamp
                 )
-                self.graph_manager.save_graph(
+                self.discussion_manager.save_graph(
                     metric, uid, timestamp
                 )
 

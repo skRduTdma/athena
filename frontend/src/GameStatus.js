@@ -7,7 +7,7 @@ const BACKEND_URL = "http://localhost:" + config.backend_port;
 const GameStatus = () => {
   const [gameStatus, setGameStatus] = useState({
     current_hat: "",
-    current_scenario: "",
+    current_mode: "",
   });
 
   // Function to fetch game status
@@ -37,7 +37,7 @@ const GameStatus = () => {
   return (
     <div className="game-status-container">
       <div>Current Hat: {gameStatus.current_hat}</div>
-      <div>Current Scenario: {gameStatus.current_scenario}</div>
+      <div>Current Mode: {gameStatus.current_mode}</div>
       <button onClick={updateHat}>Next Hat</button>
     </div>
   );

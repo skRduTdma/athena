@@ -18,6 +18,9 @@ class DiscussionManager:
         self.current_dir = self.make_new_dir(time.time())
         self.last_active = {}
         self.stt_manager = STTManager()
+        self.cur_mode = "withAthena"
+        self.hat_order = ["Red", "White", "Green", "Yellow", "Black", "Blue"]
+        self.stage_idx = 0
 
     def make_new_dir(self, current_timestamp: int):
         new_dir_timestamp_str = self.get_formatted_timestr(
@@ -38,9 +41,7 @@ class DiscussionManager:
         if mode == "run":
             dashboard = self.get_recent_image(user_id, "dashboard")
         else:
-            dashboard = self.get_encoded_image_from_path(
-                "status_test/radar_sample.png"
-            )
+            dashboard = self.get_encoded_image_from_path("status_test/radar_sample.png")
         return dashboard
 
     def get_recent_image(self, user_id: str, image_type: str = "dashboard"):
@@ -199,3 +200,15 @@ class DiscussionManager:
         with open(image_path, "rb") as image_file:
             encoded_image = base64.b64encode(image_file.read()).decode("utf-8")
         return encoded_image
+
+    def get_current_status(self):
+        return {
+            "current_hat": self.hat_order[self.stage_idx],
+            "current_mode": self.cur_mode,
+        }
+
+    def update_hat(self):
+        self.stage_idx = (self.stage_idx + 1) % len(self.hat_order)
+
+    def set_scenario(self, mode):
+        self.cur_mode = mode

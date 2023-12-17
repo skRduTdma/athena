@@ -5,7 +5,6 @@ from frontend_utils import FrontendUtils
 from fastapi.responses import JSONResponse
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
-from game_status_manager import GameStatusManager
 from discussion_manager import DiscussionManager
 from audio_processor import AudioProcessor
 
@@ -15,7 +14,6 @@ logger = logging.getLogger(__name__)
 
 # Function to initialize the FastAPI app with configurations
 def init_app(config):
-    game_status_manager = GameStatusManager()
     discussion_manager = DiscussionManager()
     audio_processor = AudioProcessor(discussion_manager=discussion_manager)
     llm_manager = LLMManager(
@@ -89,16 +87,16 @@ def init_app(config):
 
     @app.get("/get_game_status")
     def get_game_status():
-        return game_status_manager.get_current_status()
+        return discussion_manager.get_current_status()
 
     @app.post("/update_hat")
     def update_hat():
-        game_status_manager.update_hat()
+        discussion_manager.update_hat()
         return {"message": "Hat color updated"}
 
-    @app.post("/set_scenario")
-    def set_scenario(scenario: str):
-        game_status_manager.set_scenario(scenario)
-        return {"message": "Scenario set"}
+    @app.post("/set_mode")
+    def set_mode(mode: str):
+        discussion_manager.set_mode(mode)
+        return {"message": "Mode set"}
 
     return app

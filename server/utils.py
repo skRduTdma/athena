@@ -32,29 +32,97 @@ def get_formatted_timestr(timestamp: int, type="file") -> str:
     return datetime.fromtimestamp(timestamp).strftime("%y%m%d_%H%M%S")
 
 
-def get_recent_discussion_directory(current_timestamp: int):
-    # Get all discussion directories
+def get_encoded_image_from_path(image_path: str):
+    # Read and encode the image
+    with open(image_path, "rb") as image_file:
+        encoded_image = base64.b64encode(image_file.read()).decode("utf-8")
+    return encoded_image
+
+
+def get_recent_discussion_dir():
     all_discussion_dirs = [
         d for d in Path(DATA_PATH).iterdir() if d.is_dir() and "discussion_" in d.name
     ]
+    return all_discussion_dirs[-1]
 
-    # Check each directory for the most recent one within the 15-minute interval
-    for discussion_dir in sorted(all_discussion_dirs, reverse=True):
-        # Extract the timestamp from the directory name
-        dir_timestamp_str = (
-            discussion_dir.name.split("_")[1] + "_" + discussion_dir.name.split("_")[2]
-        )
-        dir_timestamp = datetime.strptime(dir_timestamp_str, "%y%m%d_%H%M").timestamp()
 
-        # If the directory's timestamp is within the last 15 minutes, return it
-        if current_timestamp - dir_timestamp < discussion_INTERVAL:
-            return discussion_dir
+def get_recent_discussion_directory(current_timestamp: int):
+    recent_discussion_dir = get_recent_discussion_dir()
+    dir_timestamp_str = (
+        recent_discussion_dir.name.split("_")[1] + "_" + recent_discussion_dir.name.split("_")[2]
+    )
+    dir_timestamp = datetime.strptime(dir_timestamp_str, "%y%m%d_%H%M").timestamp()
+
+    # If the directory's timestamp is within the last 15 minutes, return it
+    if current_timestamp - dir_timestamp < discussion_INTERVAL:
+        return recent_discussion_dir
 
     # If no recent directory is found, create a new one
     new_dir_timestamp_str = get_formatted_timestr(current_timestamp, "directory")
     new_discussion_dir = Path(DATA_PATH) / f"discussion_{new_dir_timestamp_str}"
     new_discussion_dir.mkdir(parents=True, exist_ok=True)
     return new_discussion_dir
+
+
+def get_recent_image(user_id: str, image_type: str = "dashboard"):
+    try:
+        recent_discussion_dir = get_recent_discussion_dir()
+
+        # Construct the path for the specific user's graph directory
+        graph_directory = os.path.join(recent_discussion_dir, user_id, image_type)
+
+        # Get the list of graph files for the user
+        graph_files = glob.glob(os.path.join(graph_directory, "*.png"))
+
+        if not graph_files:
+            raise FileNotFoundError("No graph files found for the user.")
+
+        # Find the most recent graph file
+        recent_graph_file = max(graph_files, key=os.path.getmtime)
+
+        logger.info(f"Most recent graph file path: {recent_graph_file}")
+        return get_encoded_image_from_path(recent_graph_file)
+    except Exception as e:
+        logger.error(
+            f"An error occurred while retrieving the most recent graph status for {user_id}: {e}"
+        )
+        raise
+
+
+def get_recent_text(user_id: str, file_type: str = "summary"):
+    try:
+        recent_discussion_dir = get_recent_discussion_dir()
+
+        # Determine the specific directory based on file type
+        if file_type == "summary":
+            specific_directory = os.path.join(
+                recent_discussion_dir, user_id, "summaries"
+            )
+        elif file_type[:9] == "recommend":
+            specific_directory = os.path.join(
+                recent_discussion_dir, user_id, "recommends"
+            )
+        else:
+            raise ValueError(f"Invalid file type specified: {file_type}")
+
+        file_pattern = os.path.join(specific_directory, f"{file_type}_*.txt")
+        file_list = glob.glob(file_pattern)
+
+        if not file_list:
+            raise FileNotFoundError(f"No {file_type} files found for the user.")
+
+        recent_file = max(file_list, key=os.path.getmtime)
+        logger.info(f"Most recent {file_type} file path: {recent_file}")
+
+        with open(recent_file, "r", encoding="utf-8") as file:
+            file_content = file.read()
+
+        return file_content
+    except Exception as e:
+        logger.error(
+            f"An error occurred while retrieving the most recent {file_type} for {user_id}: {e}"
+        )
+        raise
 
 
 def get_file_path(user_id: str, timestamp: int, file_type: str = "audio") -> str:
@@ -94,79 +162,4 @@ def get_file_path(user_id: str, timestamp: int, file_type: str = "audio") -> str
         return str(file_path)
     except Exception as e:
         logger.error(f"An error occurred while creating file path for {file_type}: {e}")
-        raise
-
-
-def get_recent_image(user_id: str, image_type: str = "hat_status"):
-    try:
-        # Find the most recent discussion directory
-        all_discussion_dirs = [
-            d
-            for d in Path(DATA_PATH).iterdir()
-            if d.is_dir() and "discussion_" in d.name
-        ]
-        recent_discussion_directory = all_discussion_dirs[-1]
-
-        # Construct the path for the specific user's graph directory
-        graph_directory = os.path.join(recent_discussion_directory, user_id, image_type)
-
-        # Get the list of graph files for the user
-        graph_files = glob.glob(os.path.join(graph_directory, "*.png"))
-
-        if not graph_files:
-            raise FileNotFoundError("No graph files found for the user.")
-
-        # Find the most recent graph file
-        recent_graph_file = max(graph_files, key=os.path.getmtime)
-
-        logger.info(f"Most recent graph file path: {recent_graph_file}")
-        return get_encoded_image_from_path(recent_graph_file)
-    except Exception as e:
-        logger.error(
-            f"An error occurred while retrieving the most recent graph status for {user_id}: {e}"
-        )
-        raise
-
-
-def get_encoded_image_from_path(image_path: str):
-    # Read and encode the image
-    with open(image_path, "rb") as image_file:
-        encoded_image = base64.b64encode(image_file.read()).decode("utf-8")
-    return encoded_image
-
-def get_recent_text(user_id: str, file_type: str = "summary"):
-    try:
-        # Find the most recent discussion directory
-        all_discussion_dirs = [
-            d
-            for d in Path(DATA_PATH).iterdir()
-            if d.is_dir() and "discussion_" in d.name
-        ]
-        recent_discussion_directory = all_discussion_dirs[-1]
-
-        # Determine the specific directory based on file type
-        if file_type == "summary":
-            specific_directory = os.path.join(recent_discussion_directory, user_id, "summaries")
-        elif file_type[:9] == "recommend":
-            specific_directory = os.path.join(recent_discussion_directory, user_id, "recommends")
-        else:
-            raise ValueError(f"Invalid file type specified: {file_type}")
-
-        file_pattern = os.path.join(specific_directory, f"{file_type}_*.txt")
-        file_list = glob.glob(file_pattern)
-
-        if not file_list:
-            raise FileNotFoundError(f"No {file_type} files found for the user.")
-
-        recent_file = max(file_list, key=os.path.getmtime)
-        logger.info(f"Most recent {file_type} file path: {recent_file}")
-
-        with open(recent_file, "r", encoding='utf-8') as file:
-            file_content = file.read()
-
-        return file_content
-    except Exception as e:
-        logger.error(
-            f"An error occurred while retrieving the most recent {file_type} for {user_id}: {e}"
-        )
         raise

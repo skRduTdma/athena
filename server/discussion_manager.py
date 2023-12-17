@@ -37,7 +37,7 @@ class DiscussionManager:
     def get_recent_dashboard(self, user_id: str, mode: str = "run"):
         if mode == "run":
             dashboard = self.get_recent_image(user_id, "dashboard")
-        elif mode == "test":
+        else:
             dashboard = self.get_encoded_image_from_path(
                 "status_test/radar_sample.png"
             )
@@ -188,14 +188,14 @@ class DiscussionManager:
         else:  # novelty, relevance, workability
             pass
 
-    def ensure_json_file_and_load(json_path):
+    def ensure_json_file_and_load(self, json_path):
         if not os.path.exists(json_path):
             with open(json_path, "w") as f:
                 json.dump({}, f)
         with open(json_path, "r") as f:
             return json.load(f)
 
-    def get_encoded_image_from_path(image_path: str):
+    def get_encoded_image_from_path(self, image_path: str):
         with open(image_path, "rb") as image_file:
             encoded_image = base64.b64encode(image_file.read()).decode("utf-8")
         return encoded_image

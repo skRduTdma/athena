@@ -9,9 +9,6 @@ public class EJStatusPanel : MonoBehaviour
 {
     public Camera mainCamera;
     public RawImage displayStatus;
-    public RawImage displayVariation;
-    public Text displaySummary;
-    public Text displayRecommendation;
 
     // UI Panel Positioning and Following Effect
     Transform jointHead = null;
@@ -107,20 +104,14 @@ public class EJStatusPanel : MonoBehaviour
 
                 // Decode the base64 image data
                 byte[] statusBytes = Convert.FromBase64String(response.StatusImage);
-                byte[] variationBytes = Convert.FromBase64String(response.VariationImage);
 
                 // Load the image
                 Texture2D statusTexture = new Texture2D(2, 2);
                 bool statusSuccess = statusTexture.LoadImage(statusBytes); // Use the decoded bytes
-                Texture2D variationTexture = new Texture2D(2, 2);
-                bool variationSuccess = variationTexture.LoadImage(variationBytes);
 
-                if (statusSuccess && variationSuccess)
+                if (statusSuccess)
                 {
                     displayStatus.texture = statusTexture;
-                    displayVariation.texture = variationTexture;
-                    displaySummary.text = "내용 요약: "+response.SummaryText;
-                    displayRecommendation.text = "추천 내용: " + response.RecommendText;
                 }
                 else
                 {

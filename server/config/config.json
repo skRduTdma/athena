@@ -1,7 +1,7 @@
 {
   "dev_test": {
     "uid_list": ["5869"],
-    "metric_list": ["hat", "summary"],
+    "metric_list": ["summary", "recommend"],
     "enable_llm": true
   },
   "dev_pilot": {

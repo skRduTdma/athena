@@ -46,7 +46,39 @@ class DiscussionManager:
 
     def get_recent_recommendation(self, user_id: str, mode: str = "run"):
         if mode == "run":
-            recommendation = self.get_recent_text(user_id, "recommendation")
+            return None
+        elif mode == "test":
+            try:
+                specific_directory = os.path.join(
+                    self.current_dir, user_id, "recommendation_green"
+                )
+
+                file_pattern = os.path.join(specific_directory, f"recommendation_*.json")
+                file_list = glob.glob(file_pattern)
+
+                if not file_list:
+                    raise FileNotFoundError(f"No recommendation files found for the user.")
+
+                recent_file = max(file_list, key=os.path.getmtime)
+                logger.info(f"Most recent recommendation file path: {recent_file}")
+
+                with open(recent_file, "r", encoding="utf-8") as file:
+                    file_content = json.load(file)
+                    recommendation = {}
+                    i = 0
+                    for key in file_content:
+                        if file_content[key] != "":
+                            recommendation["option" + str(i)] = file_content[key].replace("\n", "<br>")
+                            i += 1
+                    if len(recommendation.keys()) < 3:
+                        for j in range(i, 3):
+                            recommendation["option" + str(j)] = "추천 안됨"
+                return recommendation
+            except Exception as e:
+                logger.error(
+                    f"An error occurred while retrieving the most recent recommendation for {user_id}: {e}"
+                )
+                raise
         else:
             recommendation = {
                 "option0": "추천 1",
@@ -149,9 +181,9 @@ class DiscussionManager:
         self.last_active[uid] = datetime.now()
 
     def save_recommend(self, uid, response, timestamp, color):
-        json_path = self.get_file_path(uid, timestamp, "recommendation_"+color)
+        json_path = self.get_file_path(uid, timestamp, "recommendation_" + color)
         recom_dict = self.ensure_json_file_and_load(json_path)
-        for i,res in enumerate(response):
+        for i, res in enumerate(response):
             recom_dict[i] = res
         with open(json_path, "w", encoding="utf=8") as file:
             json.dump(recom_dict, file, ensure_ascii=False)

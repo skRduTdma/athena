@@ -108,17 +108,17 @@ class LLMManager:
                         llm_instance.thread.start()
 
     def get_recommend(self, uid, timestamp, col):
-        self.llm_dict["recommend"][uid].thread = threading.Thread(
+        self.llm_dict["recommend"][uid][col].thread = threading.Thread(
                         target=self.update_inference,
                         args=("", "recommend", uid, timestamp,col),
                     )
-        self.llm_dict["recommend"][uid].thread.start()
+        self.llm_dict["recommend"][uid][col].thread.start()
 
     def update_inference(self, dialogue, metric, uid, timestamp, col=""):
         if metric == "recommend":
             rr = self.llm_dict[metric][uid][col].llm_chain.predict(chat_summary=self.get_response("summary",uid),topic=self.topic)
             li = rr.split('\n')
-            self.llm_dict[metric][uid][col].response = list(map(lambda x: x[2:],li))
+            self.llm_dict[metric][uid][col].response = list(map(lambda x: x[3:],li))
 
             self.discussion_manager.save_recommend(
                 uid, self.llm_dict[metric][uid][col].response, timestamp, col

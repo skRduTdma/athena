@@ -4,6 +4,11 @@
     "metric_list": ["summary", "recommend"],
     "enable_llm": true
   },
+  "dev_group_test": {
+    "uid_list": ["6235", "7029", "7133"],
+    "metric_list": ["summary", "recommend"],
+    "enable_llm": true
+  },
   "dev_pilot": {
     "uid_list": ["6235", "7029", "7133"],
     "metric_list": ["hat", "summary"],

@@ -57,6 +57,14 @@ def init_app(config):
         except Exception as e:
             return JSONResponse(content={"error": str(e)}, status_code=500)
 
+    @app.post("/fetch_recommendation", response_model=RecommendationResponse)
+    async def fetch_recommendation(request: RecommendationRequest):
+        try:
+            recommendation_data = discussion_manager.get_recent_recommendation(request.UserId, 'test')
+            return recommendation_data
+        except Exception as e:
+            raise HTTPException(status_code=500, detail=str(e))
+
     # ---------- Frontend ---------- #
     # Configure CORS
     app.add_middleware(

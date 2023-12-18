@@ -44,6 +44,17 @@ class DiscussionManager:
             dashboard = self.get_encoded_image_from_path("status_test/radar_sample.png")
         return dashboard
 
+    def get_recent_recommendation(self, user_id: str, mode: str = "run"):
+        if mode == "run":
+            recommendation = self.get_recent_text(user_id, "recommendation")
+        else:
+            recommendation = {
+                "option0": "추천 1",
+                "option1": "추천 2",
+                "option2": "추천 3",
+            }
+        return recommendation
+
     def get_recent_image(self, user_id: str, image_type: str = "dashboard"):
         try:
             # Construct the path for the specific user's graph directory

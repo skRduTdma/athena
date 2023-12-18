@@ -9,6 +9,7 @@ public class EJStatusPanel : MonoBehaviour
 {
     public Camera mainCamera;
     public RawImage displayStatus;
+    public EJRecommPanels recommPanels;
 
     // UI Panel Positioning and Following Effect
     Transform jointHead = null;
@@ -27,13 +28,13 @@ public class EJStatusPanel : MonoBehaviour
     {
         string userIdString = userId.ToString();
         this.userId = userIdString.Substring(0, 4);
+        recommPanels.SetUserId(this.userId);
         Debug.Log($"XXX EJStatusPanel Init userId : {this.userId}");
     }
 
     private void Start()
     {
         StartCoroutine(FetchImageAtInterval());
-
     }
 
     private void AssignJointHeadTransform()

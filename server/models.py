@@ -7,3 +7,11 @@ class AudioData(BaseModel):
     
 class StatusRequest(BaseModel):
     UserId: str = Field(..., alias='UserId')
+    
+class RecommendationRequest(BaseModel):
+    UserId: str
+    
+class RecommendationResponse(BaseModel):
+    option0: str
+    option1: str
+    option2: str

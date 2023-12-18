@@ -17,6 +17,7 @@ class MyLLM:
         self.metric = metric
         self.uid = uid
         self.response = ""
+        self.topic = topic
 
         window_size = 0
         if metric == "summary":
@@ -26,7 +27,7 @@ class MyLLM:
                 input_variables=["topic","chat_summary"],
                 template=tem_dict[metric][col],
             )
-            prompt.format(topic=topic,chat_summary=topic)
+            prompt.format(topic=topic, chat_summary="")
             llm = ChatOpenAI(openai_api_key=self.api_key)
             self.llm_chain = LLMChain(
                 llm=llm,
@@ -70,11 +71,11 @@ class LLMManager:
                 self.llm_dict[metric]["group"] = MyLLM(api_key, metric, "group", topic)
             elif metric == "recommend":
                 for uid in uid_list:
-                    self.llm_dict[metric][uid] = dict()
+                    self.llm_dict[metric][uid] = {}
                     for col in ["red","white","blue","green","black","yellow"]:
                         self.llm_dict[metric][uid][col] = MyLLM(api_key, metric, uid, topic, col)
 
-    def put_dialogue(self, dialogue, uid, timestamp):
+    def put_dialogue(self, dialogue, uid, timestamp, color="green"):
         if uid == "group":
             for metric in self.metric_list:
                 if metric == "disqual":
@@ -97,6 +98,14 @@ class LLMManager:
                         args=(dialogue, metric, uid, timestamp),
                     )
                     self.llm_dict[metric][uid].thread.start()
+                elif metric == "recommend":
+                    llm_instance = self.llm_dict[metric][uid].get(color)  # Safely get the MyLLM instance
+                    if llm_instance:
+                        llm_instance.thread = threading.Thread(
+                            target=self.update_inference,
+                            args=(dialogue, metric, uid, timestamp, color),
+                        )
+                        llm_instance.thread.start()
 
     def get_recommend(self, uid, timestamp, col):
         self.llm_dict["recommend"][uid].thread = threading.Thread(

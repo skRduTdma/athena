@@ -2,13 +2,14 @@ import time
 import asyncio
 import logging
 from models import *
-from utils import get_recent_image, get_recent_summary, get_encoded_image_from_path
+from utils import get_recent_image, get_recent_text, get_encoded_image_from_path
 from llm_manager import LLMManager
 from frontend_utils import FrontendUtils
 from fastapi.responses import FileResponse, JSONResponse
 from audio_processing import process_audio_chunk
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+from game_status_manager import GameStatusManager
 
 logging.basicConfig(level=logging.WARNING)
 logger = logging.getLogger(__name__)
@@ -19,11 +20,12 @@ graph_manager = None
 enable_llm = None
 last_active = {}
 audio_buffers = {}
+game_status_manager = GameStatusManager()
 
 
 # Function to initialize the FastAPI app with configurations
 def init_app(config):
-    global llm_manager, graph_manager, enable_llm, last_active, audio_buffers
+    global llm_manager, graph_manager, enable_llm, last_active, audio_buffers, game_status_manager
 
     llm_manager = LLMManager(
         api_key=config["openai_api_key"],
@@ -58,11 +60,22 @@ def init_app(config):
     async def fetch_status(status_request: StatusRequest):
         try:
             if enable_llm:
-                encoded_status = get_recent_image(status_request.UserId, "hat_status")
-                encoded_variations = get_recent_image(
-                    status_request.UserId, "hat_variation"
+                # encoded_status = get_recent_image(status_request.UserId, "hat_status")
+                # encoded_variations = get_recent_image(
+                #     status_request.UserId, "hat_variation"
+                # )
+                encoded_status = get_encoded_image_from_path(
+                    "status_test/radar_sample.png"
                 )
-                summary_text = get_recent_summary(status_request.UserId)
+                encoded_variations = get_encoded_image_from_path(
+                    "status_test/radar_sample.png"
+                )
+                summary_text = get_recent_text(
+                    status_request.UserId, file_type="summary"
+                )
+                recommend_text = get_recent_text(
+                    status_request.UserId, file_type="recommend"
+                )
             else:
                 encoded_status = get_encoded_image_from_path(
                     "status_test/radar_sample.png"
@@ -71,11 +84,13 @@ def init_app(config):
                     "status_test/radar_sample.png"
                 )
                 summary_text = "Sample summary text"
+                recommend_text = "Sample recommendation text"
 
             return {
                 "StatusImage": encoded_status,
                 "VariationImage": encoded_variations,
                 "SummaryText": summary_text,
+                "RecommendText": recommend_text,
             }
         except Exception as e:
             return JSONResponse(content={"error": str(e)}, status_code=500)
@@ -107,5 +122,19 @@ def init_app(config):
                 discussion_date, user_id
             )
         }
+
+    @app.get("/get_game_status")
+    def get_game_status():
+        return game_status_manager.get_current_status()
+
+    @app.post("/update_hat")
+    def update_hat():
+        game_status_manager.update_hat()
+        return {"message": "Hat color updated"}
+
+    @app.post("/set_scenario")
+    def set_scenario(scenario: str):
+        game_status_manager.set_scenario(scenario)
+        return {"message": "Scenario set"}
 
     return app

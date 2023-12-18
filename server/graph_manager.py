@@ -8,13 +8,11 @@ from utils import get_file_path, get_formatted_timestr, ensure_json_file_and_loa
 from graph_painter import *
 
 class GraphManager:
-    def __init__(self, uid_list):   # 네글자 스트링, 숫자
-        self.uid_list = uid_list
-        self.painter = Painter().
-            add_plotter("hat_status", BasicHatStatusPlotter()).
-            add_plotter("hat_variation", BasicHatVariationPlotter())
-        self.hat_status_plotter = BasicHatStatusPlotter()
-        self.hat_variation_plotter = BasicHatVariationPlotter()
+    def __init__(self, uid_list):
+        self.uid_list = uid_list    # four-len string with numbers
+        self.painter = Painter() \
+            .add_plotter("hat_status", BasicHatStatusPlotter()) \
+            .add_plotter("hat_variation", BasicHatVariationPlotter())
 
     def save_recommend(self, uid, response, timestamp, color):
         file_path = get_file_path(uid, timestamp, "recommendation_"+color)
@@ -42,9 +40,8 @@ class GraphManager:
             json_path = get_file_path(uid, timestamp, "hat")
             formatted_timestr = get_formatted_timestr(timestamp)
             hat_dict = ensure_json_file_and_load(json_path)
-            self.save_hat_status(hat_dict[formatted_timestr], uid, timestamp)
-            self.save_hat_variations(hat_dict, uid, timestamp)
-
+            self.save_plot("hat_status", uid, timestamp, hat_dict[formatted_timestr])
+            self.save_plot("hat_variation", uid, timestamp, hat_dict)
         else:  # contribution, novelty, relevance, workability
             pass
 
@@ -53,16 +50,3 @@ class GraphManager:
         fig = self.painter.create_plot(data)
         file_path = get_file_path(uid, timestamp, metric)
         fig.savefig(file_path, **self.painter.get_saving_options())
-
-    '''
-    def save_hat_status(self, data, uid, timestamp):
-        fig = self.hat_status_plotter.create_plot(data)
-        file_path = get_file_path(uid, timestamp, "hat_status")
-        fig.savefig(file_path, **self.hat_status_plotter.get_saving_options())
-
-    
-    def save_hat_variations(self, data, uid, timestamp):
-        fig = self.hat_variation_plotter.create_plot(data)
-        file_path = get_file_path(uid, timestamp, "hat_variation")
-        fig.savefig(file_path, **self.hat_variation_plotter.get_saving_options())
-    '''

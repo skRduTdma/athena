@@ -118,10 +118,10 @@ class LLMManager:
         if metric == "recommend":
             rr = self.llm_dict[metric][uid][col].llm_chain.predict(chat_summary=self.get_response("summary",uid),topic=self.topic)
             li = rr.split('\n')
-            self.llm_dict[metric][uid][col].response = list(map(lambda x: x[3:],li))
+            self.llm_dict[metric][uid][col].response = list(map(lambda x: x[2:],li))
 
             self.discussion_manager.save_recommend(
-                uid, self.llm_dict[metric][uid][color].response, timestamp, color
+                uid, self.llm_dict[metric][uid][col].response, timestamp, col
             )
             
         elif metric != "contribution":

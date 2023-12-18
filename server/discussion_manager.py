@@ -119,7 +119,7 @@ class DiscussionManager:
             elif file_type == "summary":
                 file_name += ".txt"
             elif file_type[:9] == "recommend":
-                file_name += ".txt"
+                file_name += ".json"
             else:
                 raise ValueError(f"Invalid file type specified: {file_type}")
 
@@ -138,9 +138,12 @@ class DiscussionManager:
         self.last_active[uid] = datetime.now()
 
     def save_recommend(self, uid, response, timestamp, color):
-        file_path = self.get_file_path(uid, timestamp, "recommendation_" + color)
-        with open(file_path, "w", encoding="utf=8") as file:
-            file.write(response)
+        json_path = self.get_file_path(uid, timestamp, "recommendation_"+color)
+        recom_dict = self.ensure_json_file_and_load(json_path)
+        for i,res in enumerate(response):
+            recom_dict[i] = res
+        with open(json_path, "w", encoding="utf=8") as file:
+            json.dump(recom_dict, file, ensure_ascii=False)
 
     def save_summary(self, uid, response, timestamp):
         file_path = self.get_file_path(uid, timestamp, "summary")

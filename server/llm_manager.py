@@ -26,7 +26,7 @@ class MyLLM:
                 input_variables=["topic","chat_summary"],
                 template=tem_dict[metric][col],
             )
-            prompt.format(topic=topic)
+            prompt.format(topic=topic,chat_summary=topic)
             llm = ChatOpenAI(openai_api_key=self.api_key)
             self.llm_chain = LLMChain(
                 llm=llm,
@@ -59,6 +59,7 @@ class LLMManager:
         self.summary_flag = False
         self.summary_dialogue = ""
         self.graph_manager = GraphManager(uid_list)
+        self.topic = topic
 
         for metric in self.metric_list:
             self.llm_dict[metric] = {}
@@ -68,9 +69,10 @@ class LLMManager:
             elif metric == "disqual":
                 self.llm_dict[metric]["group"] = MyLLM(api_key, metric, "group", topic)
             elif metric == "recommend":
-                self.llm_dict[metric][uid] = {}
-                for col in ["red","white","blue","green","black","yellow"]:
-                    self.llm_dict[metric][uid][col] = MyLLM(api_key, metric, uid, topic, col)
+                for uid in uid_list:
+                    self.llm_dict[metric][uid] = dict()
+                    for col in ["red","white","blue","green","black","yellow"]:
+                        self.llm_dict[metric][uid][col] = MyLLM(api_key, metric, uid, topic, col)
 
     def put_dialogue(self, dialogue, uid, timestamp):
         if uid == "group":
@@ -96,13 +98,21 @@ class LLMManager:
                     )
                     self.llm_dict[metric][uid].thread.start()
 
-    def update_inference(self, dialogue, metric, uid, timestamp, color=""):
+    def get_recommend(self, uid, timestamp, col):
+        self.llm_dict["recommend"][uid].thread = threading.Thread(
+                        target=self.update_inference,
+                        args=("", "recommend", uid, timestamp,col),
+                    )
+        self.llm_dict["recommend"][uid].thread.start()
+
+    def update_inference(self, dialogue, metric, uid, timestamp, col=""):
         if metric == "recommend":
-            self.llm_dict[metric][uid][color].response = self.llm_dict[metric][uid
-            ].llm_chain.predict(chat_summary=self.get_response("summary",uid))
+            rr = self.llm_dict[metric][uid][col].llm_chain.predict(chat_summary=self.get_response("summary",uid),topic=self.topic)
+            li = rr.split('\n')
+            self.llm_dict[metric][uid][col].response = list(map(lambda x: x[3:],li))
 
             self.graph_manager.save_recommend(
-                uid, self.llm_dict[metric][uid][color].response, timestamp, color
+                uid, self.llm_dict[metric][uid][col].response, timestamp, col
             )
             
         elif metric != "contribution":
@@ -122,5 +132,7 @@ class LLMManager:
                     metric, uid, timestamp
                 )
 
-    def get_response(self, metric, uid):
+    def get_response(self, metric, uid, col=""):
+        if metric == "recommend":
+            return self.llm_dict[metric][uid][col].response
         return self.llm_dict[metric][uid].response

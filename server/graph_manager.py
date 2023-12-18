@@ -11,9 +11,12 @@ class GraphManager:
         self.uid_list = uid_list
 
     def save_recommend(self, uid, response, timestamp, color):
-        file_path = get_file_path(uid, timestamp, "recommendation_"+color)
-        with open(file_path, "w", encoding="utf=8") as file:
-            file.write(response)
+        json_path = get_file_path(uid, timestamp, "recommendation_"+color)
+        recom_dict = ensure_json_file_and_load(json_path)
+        for i,res in enumerate(response):
+            recom_dict[i] = res
+        with open(json_path, "w") as file:
+            json.dump(recom_dict, file)
 
     def save_summary(self, uid, response, timestamp):
         file_path = get_file_path(uid, timestamp, "summary")

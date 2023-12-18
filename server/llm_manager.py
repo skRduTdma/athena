@@ -59,6 +59,7 @@ class LLMManager:
         self.metric_list = metric_list
         self.summary_flag = False
         self.summary_dialogue = ""
+        self.topic = topic
         self.discussion_manager = discussion_manager
 
         for metric in self.metric_list:
@@ -106,20 +107,19 @@ class LLMManager:
                         )
                         llm_instance.thread.start()
 
-    def update_inference(self, dialogue, metric, uid, timestamp, color=""):
+    def get_recommend(self, uid, timestamp, col):
+        self.llm_dict["recommend"][uid].thread = threading.Thread(
+                        target=self.update_inference,
+                        args=("", "recommend", uid, timestamp,col),
+                    )
+        self.llm_dict["recommend"][uid].thread.start()
+
+    def update_inference(self, dialogue, metric, uid, timestamp, col=""):
         if metric == "recommend":
-            llm_instance = self.llm_dict[metric][uid].get(color) 
-            if llm_instance:
-                topic = llm_instance.topic
-                chat_summary = self.get_response("summary", uid)
-                llm_instance.response = llm_instance.llm_chain.predict(topic=topic, chat_summary=chat_summary)
-                self.discussion_manager.save_recommend(
-                    uid, llm_instance.response, timestamp, color
-                )
-            else:
-                # Handle the case where llm_instance is not found
-                print(f"LLM instance for {color} not found in {uid}")
-            
+            rr = self.llm_dict[metric][uid][col].llm_chain.predict(chat_summary=self.get_response("summary",uid),topic=self.topic)
+            li = rr.split('\n')
+            self.llm_dict[metric][uid][col].response = list(map(lambda x: x[3:],li))
+
             self.discussion_manager.save_recommend(
                 uid, self.llm_dict[metric][uid][color].response, timestamp, color
             )
@@ -141,5 +141,7 @@ class LLMManager:
                     metric, uid, timestamp
                 )
 
-    def get_response(self, metric, uid):
+    def get_response(self, metric, uid, col=""):
+        if metric == "recommend":
+            return self.llm_dict[metric][uid][col].response
         return self.llm_dict[metric][uid].response

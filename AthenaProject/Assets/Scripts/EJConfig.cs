@@ -23,7 +23,4 @@ public class StatusRequest
 public class StatusResponse
 {
     public string StatusImage;
-    public string VariationImage;
-    public string SummaryText;
-    public string RecommendText;
 }

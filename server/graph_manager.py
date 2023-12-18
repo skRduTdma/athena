@@ -3,54 +3,11 @@ import numpy as np
 from template import *
 from datetime import datetime
 import matplotlib.pyplot as plt
-from utils import get_file_path, get_formatted_timestr, ensure_json_file_and_load
 
 
 class GraphManager:
-    def __init__(self, uid_list):
-        self.uid_list = uid_list
-
-    def save_recommend(self, uid, response, timestamp, color):
-        json_path = get_file_path(uid, timestamp, "recommendation_"+color)
-        recom_dict = ensure_json_file_and_load(json_path)
-        for i,res in enumerate(response):
-            recom_dict[i] = res
-        with open(json_path, "w") as file:
-            json.dump(recom_dict, file)
-
-    def save_summary(self, uid, response, timestamp):
-        file_path = get_file_path(uid, timestamp, "summary")
-        with open(file_path, "w", encoding="utf=8") as file:
-            file.write(response)
-
-    def save_metric(self, metric, uid, response, timestamp):
-        if metric == "hat":
-            json_path = get_file_path(uid, timestamp, "hat")
-            formatted_timestr = get_formatted_timestr(timestamp)
-            hat_dict = ensure_json_file_and_load(json_path)
-            hat_dict[formatted_timestr] = list(map(int, response.split()))
-            with open(json_path, "w") as file:
-                json.dump(hat_dict, file)
-        elif metric == "contribution":
-            pass
-
-        else:  # novelty, relevance, workability
-            pass
-
-    def save_graph(self, metric, uid, timestamp):
-        if metric == "hat":
-            json_path = get_file_path(uid, timestamp, "hat")
-            formatted_timestr = get_formatted_timestr(timestamp)
-            hat_dict = ensure_json_file_and_load(json_path)
-            v = hat_dict[formatted_timestr]
-            self.save_hat_status(v, uid, timestamp)
-            self.save_hat_variations(hat_dict, uid, timestamp)
-
-        elif metric == "contribution":
-            pass
-
-        else:  # novelty, relevance, workability
-            pass
+    def __init__(self, discussion_manager):
+        self.discussion_manager = discussion_manager
 
     def save_hat_status(self, v, uid, timestamp):
         # Define pairs and colors for the bars

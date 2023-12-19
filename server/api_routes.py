@@ -1,16 +1,16 @@
 import logging
+import threading
 from models import *
 from llm_manager import LLMManager
 from frontend_utils import FrontendUtils
 from fastapi.responses import JSONResponse
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, WebSocket, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from discussion_manager import DiscussionManager
 from audio_processor import AudioProcessor
 
 logging.basicConfig(level=logging.WARNING)
 logger = logging.getLogger(__name__)
-
 
 # Function to initialize the FastAPI app with configurations
 def init_app(config):
@@ -28,25 +28,30 @@ def init_app(config):
     frontend_utils = FrontendUtils()
 
     # ---------- Backend ---------- #
-    @app.post("/upload_audio")
-    async def process_audio_upload(audio_data: AudioData):
+    @app.websocket("/ws/audio_stream")
+    async def websocket_audio_stream(websocket: WebSocket):
+        await websocket.accept()
         try:
-            discussion_manager.update_active(audio_data.UserId)
-            process_result = audio_processor.process_audio_chunk(
-                audio_data.UserId, audio_data.AudioChunk
-            )
-            if enable_llm and process_result.transcript:
-                print("putting dialogue after transcription")
-                llm_manager.put_dialogue(
-                    process_result.transcript,
-                    audio_data.UserId,
-                    process_result.timestamp,
-                )
-            return {"message": process_result.message}
+            while True:
+                data = await websocket.receive_text()
+                audio_data = AudioData.parse_raw(data)
+                discussion_manager.update_active(audio_data.UserId)
+                
+                thread = threading.Thread(target=process_and_handle_audio_chunk, args=(audio_data,))
+                thread.start()
         except Exception as e:
-            logger.error(f"upload_audio :: An error occurred: {e}")
-            raise HTTPException(status_code=500, detail=str(e))
+            logger.error(f"WebSocket Audio Stream Error: {e}")
+            await websocket.close()
 
+    def process_and_handle_audio_chunk(audio_data: AudioData):
+        process_result = audio_processor.process_audio_chunk(audio_data.UserId, audio_data.AudioChunk)
+        if enable_llm and process_result.transcript:
+            llm_manager.put_dialogue(
+                process_result.transcript,
+                audio_data.UserId,
+                process_result.timestamp,
+            )
+            
     @app.post("/fetch_status")
     async def fetch_status(status_request: StatusRequest):
         try:

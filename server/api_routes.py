@@ -26,7 +26,8 @@ def init_app(config):
 
     app = FastAPI()
     frontend_utils = FrontendUtils()
-
+    dashboard_sockets = {}
+    
     # ---------- Backend ---------- #
     @app.websocket("/ws/audio_stream")
     async def websocket_audio_stream(websocket: WebSocket):
@@ -52,15 +53,23 @@ def init_app(config):
                 process_result.timestamp,
             )
             
-    @app.post("/fetch_status")
-    async def fetch_status(status_request: StatusRequest):
+    @app.websocket("/ws/status_panel")
+    async def websocket_status_panel(websocket: WebSocket):
+        await websocket.accept()
         try:
-            dashboard = discussion_manager.get_recent_dashboard(status_request.UserId, 'test')
-            return {
-                "StatusImage": dashboard,
-            }
+            while True:
+                data = await websocket.receive_text()
+                status_request = StatusRequest.parse_raw(data)
+                user_id = status_request.UserId
+                dashboard_sockets[user_id] = websocket
+                await update_dashboard(user_id)
         except Exception as e:
-            return JSONResponse(content={"error": str(e)}, status_code=500)
+            logger.error(f"WebSocket Status Panel Error: {e}")
+
+    async def update_dashboard(user_id: str):
+        new_dashboard = discussion_manager.get_recent_dashboard(user_id, 'test')
+        if new_dashboard:
+            await dashboard_sockets[user_id].send_text(new_dashboard)
 
     @app.post("/fetch_recommendation", response_model=RecommendationResponse)
     async def fetch_recommendation(request: RecommendationRequest):

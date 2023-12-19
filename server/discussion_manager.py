@@ -7,6 +7,8 @@ import logging
 from pathlib import Path
 from datetime import datetime
 from stt_manager import STTManager
+from websockets_manager import websockets_manager
+from async_queue import async_queue
 
 logging.basicConfig(level=logging.WARNING)
 logger = logging.getLogger(__name__)
@@ -36,111 +38,6 @@ class DiscussionManager:
         if type == "directory":
             return datetime.fromtimestamp(timestamp).strftime("%y%m%d_%H%M")
         return datetime.fromtimestamp(timestamp).strftime("%y%m%d_%H%M%S")
-
-    def get_recent_dashboard(self, user_id: str, mode: str = "run"):
-        if mode == "run":
-            dashboard = self.get_recent_image(user_id, "dashboard")
-        else:
-            dashboard = self.get_encoded_image_from_path("status_test/radar_sample.png")
-        return dashboard
-
-    def get_recent_recommendation(self, user_id: str, mode: str = "run"):
-        if mode == "run":
-            return None
-        elif mode == "test":
-            try:
-                specific_directory = os.path.join(
-                    self.current_dir, user_id, "recommendation_green"
-                )
-
-                file_pattern = os.path.join(specific_directory, f"recommendation_*.json")
-                file_list = glob.glob(file_pattern)
-
-                if not file_list:
-                    raise FileNotFoundError(f"No recommendation files found for the user.")
-
-                recent_file = max(file_list, key=os.path.getmtime)
-                logger.info(f"Most recent recommendation file path: {recent_file}")
-
-                with open(recent_file, "r", encoding="utf-8") as file:
-                    file_content = json.load(file)
-                    recommendation = {}
-                    i = 0
-                    for key in file_content:
-                        if file_content[key] != "":
-                            recommendation["option" + str(i)] = file_content[key].replace("\n", "<br>")
-                            i += 1
-                    if len(recommendation.keys()) < 3:
-                        for j in range(i, 3):
-                            recommendation["option" + str(j)] = "추천 안됨"
-                return recommendation
-            except Exception as e:
-                logger.error(
-                    f"An error occurred while retrieving the most recent recommendation for {user_id}: {e}"
-                )
-                raise
-        else:
-            recommendation = {
-                "option0": "추천 1",
-                "option1": "추천 2",
-                "option2": "추천 3",
-            }
-        return recommendation
-
-    def get_recent_image(self, user_id: str, image_type: str = "dashboard"):
-        try:
-            # Construct the path for the specific user's graph directory
-            graph_directory = os.path.join(self.current_dir, user_id, image_type)
-
-            # Get the list of graph files for the user
-            graph_files = glob.glob(os.path.join(graph_directory, "*.png"))
-
-            if not graph_files:
-                raise FileNotFoundError("No graph files found for the user.")
-
-            # Find the most recent graph file
-            recent_graph_file = max(graph_files, key=os.path.getmtime)
-
-            logger.info(f"Most recent graph file path: {recent_graph_file}")
-            return self.get_encoded_image_from_path(recent_graph_file)
-        except Exception as e:
-            logger.error(
-                f"An error occurred while retrieving the most recent graph status for {user_id}: {e}"
-            )
-            raise
-
-    def get_recent_text(self, user_id: str, file_type: str = "summary"):
-        try:
-            # Determine the specific directory based on file type
-            if file_type == "summary":
-                specific_directory = os.path.join(
-                    self.current_dir, user_id, "summaries"
-                )
-            elif file_type[:9] == "recommend":
-                specific_directory = os.path.join(
-                    self.current_dir, user_id, "recommends"
-                )
-            else:
-                raise ValueError(f"Invalid file type specified: {file_type}")
-
-            file_pattern = os.path.join(specific_directory, f"{file_type}_*.txt")
-            file_list = glob.glob(file_pattern)
-
-            if not file_list:
-                raise FileNotFoundError(f"No {file_type} files found for the user.")
-
-            recent_file = max(file_list, key=os.path.getmtime)
-            logger.info(f"Most recent {file_type} file path: {recent_file}")
-
-            with open(recent_file, "r", encoding="utf-8") as file:
-                file_content = file.read()
-
-            return file_content
-        except Exception as e:
-            logger.error(
-                f"An error occurred while retrieving the most recent {file_type} for {user_id}: {e}"
-            )
-            raise
 
     def get_file_path(
         self, user_id: str, timestamp: int, file_type: str = "audio"
@@ -184,9 +81,10 @@ class DiscussionManager:
         json_path = self.get_file_path(uid, timestamp, "recommendation_" + color)
         recom_dict = self.ensure_json_file_and_load(json_path)
         for i, res in enumerate(response):
-            recom_dict[i] = res
+            recom_dict['option'+str(i)] = res
         with open(json_path, "w", encoding="utf=8") as file:
             json.dump(recom_dict, file, ensure_ascii=False)
+        async_queue.enqueue_async_task(websockets_manager.send_recommendation_update(uid, recom_dict))
 
     def save_summary(self, uid, response, timestamp):
         file_path = self.get_file_path(uid, timestamp, "summary")

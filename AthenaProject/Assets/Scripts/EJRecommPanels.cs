@@ -1,60 +1,38 @@
 using UnityEngine;
-using System.Collections;
 using UnityEngine.UI;
-using UnityEngine.Networking;
-using System;
-using System.Text;
+using WebSocketSharp;
+using System.Collections.Concurrent;
 
 public class EJRecommPanels : MonoBehaviour
 {
     public Camera mainCamera;
     public GameObject[] optionPanels = new GameObject[3];
     public Text[] recommTexts = new Text[3];
-    private string recommendationFetchUrl = EJConfig.serverURL + "/fetch_recommendation";
-    private float recommendationFetchInterval = 5f;
     private string userId;
+    private WebSocket ws;
+    private ConcurrentQueue<string> messageQueue = new ConcurrentQueue<string>();
 
     internal void SetUserId(string userId)
     {
         this.userId = userId;
-    }
-
-    private void Start()
-    {
-        StartCoroutine(FetchRecommendationsAtInterval());
-    }
-
-    IEnumerator FetchRecommendationsAtInterval()
-    {
-        while (true)
+        ws = new WebSocket(EJConfig.serverURL.Replace("http", "ws") + "/ws/recommendation");
+        ws.OnMessage += (sender, e) => { messageQueue.Enqueue(e.Data); };
+        ws.OnOpen += (sender, e) =>
         {
-            yield return GetRecommendations();
-            yield return new WaitForSeconds(recommendationFetchInterval);
-        }
+            Debug.Log("WebSocket Opened");
+            ws.Send(JsonUtility.ToJson(new StatusRequest { UserId = this.userId }));
+        };
+        ws.OnError += (sender, e) => { Debug.LogError("WebSocket Error: " + e.Message); };
+        ws.OnClose += (sender, e) => { Debug.Log("WebSocket Closed"); };
+        ws.Connect();
     }
 
-    IEnumerator GetRecommendations()
+    private void Update()
     {
-        string jsonData = JsonUtility.ToJson(new StatusRequest { UserId = userId });
-
-        // The API should return a JSON object with keys "0", "1", and "2" representing each option
-        using (UnityWebRequest request = new UnityWebRequest(recommendationFetchUrl, "POST"))
+        while (messageQueue.TryDequeue(out string message))
         {
-            byte[] bodyRaw = Encoding.UTF8.GetBytes(jsonData);
-            request.uploadHandler = new UploadHandlerRaw(bodyRaw);
-            request.downloadHandler = new DownloadHandlerBuffer();
-            request.SetRequestHeader("Content-Type", "application/json");
-
-            yield return request.SendWebRequest();
-            if (request.result == UnityWebRequest.Result.Success)
-            {
-                var recommendationResponse = JsonUtility.FromJson<RecommendationResponse>(request.downloadHandler.text);
-                UpdateOptionPanelsWithRecommendations(recommendationResponse);
-            }
-            else
-            {
-                Debug.LogError(request.error);
-            }
+            var recommendationResponse = JsonUtility.FromJson<RecommendationResponse>(message);
+            UpdateOptionPanelsWithRecommendations(recommendationResponse);
         }
     }
 
@@ -63,6 +41,14 @@ public class EJRecommPanels : MonoBehaviour
         for (int i = 0; i < recommTexts.Length; i++)
         {
             recommTexts[i].text = recommendations.GetOption(i);
+        }
+    }
+
+    private void OnDestroy()
+    {
+        if (ws != null)
+        {
+            ws.Close();
         }
     }
 }

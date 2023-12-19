@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import threading
 from models import *
@@ -8,6 +9,8 @@ from fastapi import FastAPI, WebSocket, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from discussion_manager import DiscussionManager
 from audio_processor import AudioProcessor
+from websockets_manager import websockets_manager
+from async_queue import async_queue
 
 logging.basicConfig(level=logging.WARNING)
 logger = logging.getLogger(__name__)
@@ -26,7 +29,6 @@ def init_app(config):
 
     app = FastAPI()
     frontend_utils = FrontendUtils()
-    dashboard_sockets = {}
     
     # ---------- Backend ---------- #
     @app.websocket("/ws/audio_stream")
@@ -61,24 +63,35 @@ def init_app(config):
                 data = await websocket.receive_text()
                 status_request = StatusRequest.parse_raw(data)
                 user_id = status_request.UserId
-                dashboard_sockets[user_id] = websocket
-                await update_dashboard(user_id)
+                websockets_manager.register_dashboard_socket(user_id, websocket)
+                dashboard = discussion_manager.get_encoded_image_from_path("status_test/radar_sample.png")
+                await websockets_manager.send_dashboard_update(user_id, dashboard)
         except Exception as e:
             logger.error(f"WebSocket Status Panel Error: {e}")
+        finally:
+            websockets_manager.unregister_socket(user_id)
 
-    async def update_dashboard(user_id: str):
-        new_dashboard = discussion_manager.get_recent_dashboard(user_id, 'test')
-        if new_dashboard:
-            await dashboard_sockets[user_id].send_text(new_dashboard)
-
-    @app.post("/fetch_recommendation", response_model=RecommendationResponse)
-    async def fetch_recommendation(request: RecommendationRequest):
+    @app.websocket("/ws/recommendation")
+    async def websocket_recommendation(websocket: WebSocket):
+        await websocket.accept()
         try:
-            recommendation_data = discussion_manager.get_recent_recommendation(request.UserId, 'test')
-            return recommendation_data
+            while True:
+                data = await websocket.receive_text()
+                recommendation_request = RecommendationRequest.parse_raw(data)
+                user_id = recommendation_request.UserId
+                websockets_manager.register_recommendation_socket(user_id, websocket)
         except Exception as e:
-            raise HTTPException(status_code=500, detail=str(e))
+            logger.error(f"WebSocket Recommendation Error: {e}")
+        finally:
+            websockets_manager.unregister_socket(user_id)
 
+    async def process_task_queue():
+        while True:
+            task = await async_queue.get()
+            await task  # assuming 'task' is a coroutine
+            async_queue.task_done()
+    asyncio.create_task(process_task_queue())
+    
     # ---------- Frontend ---------- #
     # Configure CORS
     app.add_middleware(

@@ -23,6 +23,23 @@ public class StatusRequest
 public class StatusResponse
 {
     public string StatusImage;
-    public string VariationImage;
-    public string SummaryText;
+}
+
+[Serializable]
+public class RecommendationResponse
+{
+    public string option0;
+    public string option1;
+    public string option2;
+
+    public string GetOption(int index)
+    {
+        switch (index)
+        {
+            case 0: return option0;
+            case 1: return option1;
+            case 2: return option2;
+            default: return "";
+        }
+    }
 }

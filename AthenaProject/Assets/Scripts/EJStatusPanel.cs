@@ -1,16 +1,16 @@
-﻿using UnityEngine;
+﻿using System;
+using UnityEngine;
 using UnityEngine.UI;
-using UnityEngine.Networking;
+using WebSocketSharp;
 using System.Collections;
-using System;
-using System.Text;
+using System.Collections.Concurrent;
 
 public class EJStatusPanel : MonoBehaviour
 {
     public Camera mainCamera;
     public RawImage displayStatus;
-    public RawImage displayVariation;
-    public Text displaySummary;
+    public EJRecommPanels recommPanels;
+    private WebSocket ws;
 
     // UI Panel Positioning and Following Effect
     Transform jointHead = null;
@@ -19,23 +19,26 @@ public class EJStatusPanel : MonoBehaviour
     float positionLerpRate = 1.5f; // Speed at which the UI position updates
     float rotationSlerpRate = 3f; // Speed at which the UI rotation updates
 
-    private float statusFetchInterval = 5f; // Interval to fetch the image in seconds
-    private float statusFetchRetrialInterval = 5f;
-    string imageRequestUrl = EJConfig.serverURL + "/fetch_status";
     private string userId;
-
+    private ConcurrentQueue<string> messageQueue = new ConcurrentQueue<string>();
 
     internal void Init(ulong userId)
     {
         string userIdString = userId.ToString();
         this.userId = userIdString.Substring(0, 4);
+        recommPanels.SetUserId(this.userId);
         Debug.Log($"XXX EJStatusPanel Init userId : {this.userId}");
-    }
 
-    private void Start()
-    {
-        StartCoroutine(FetchImageAtInterval());
-
+        ws = new WebSocket(EJConfig.serverURL.Replace("http", "ws") + "/ws/status_panel");
+        ws.OnMessage += (sender, e) => { messageQueue.Enqueue(e.Data); };
+        ws.OnOpen += (sender, e) =>
+        {
+            Debug.Log("XXX WebSocket Opened");
+            ws.Send(JsonUtility.ToJson(new StatusRequest { UserId = this.userId }));
+        };
+        ws.OnError += (sender, e) => { Debug.LogError("XXX WebSocket Error: " + e.Message); };
+        ws.OnClose += (sender, e) => { Debug.Log("XXX WebSocket Closed"); };
+        ws.Connect();
     }
 
     private void AssignJointHeadTransform()
@@ -65,70 +68,33 @@ public class EJStatusPanel : MonoBehaviour
             // Smoothly transition to the target rotation
             transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, Time.deltaTime * rotationSlerpRate);
         }
-    }
 
-
-    IEnumerator FetchImageAtInterval()
-    {
-        while (true)
+        // Process messages if any are in the queue
+        while (messageQueue.TryDequeue(out string base64))
         {
-            if (!string.IsNullOrEmpty(userId))
-            {
-                yield return GetStatus();
-                yield return new WaitForSeconds(statusFetchInterval);
-            }
-            else
-            {
-                yield return new WaitForSeconds(statusFetchRetrialInterval);
-            }
+            StartCoroutine(UpdateTexture(base64));
         }
     }
-
-    IEnumerator GetStatus()
+    IEnumerator UpdateTexture(string base64)
     {
-        // Construct JSON data with the user ID
-        string jsonData = JsonUtility.ToJson(new StatusRequest { UserId = userId });
-
-        // Create a new UnityWebRequest with the JSON data
-        using (UnityWebRequest request = new UnityWebRequest(imageRequestUrl, "POST"))
+        byte[] imageBytes = Convert.FromBase64String(base64);
+        Texture2D texture = new Texture2D(2, 2);
+        if (texture.LoadImage(imageBytes))
         {
-            byte[] bodyRaw = Encoding.UTF8.GetBytes(jsonData);
-            request.uploadHandler = new UploadHandlerRaw(bodyRaw);
-            request.downloadHandler = new DownloadHandlerBuffer();
-            request.SetRequestHeader("Content-Type", "application/json");
+            displayStatus.texture = texture;
+        }
+        else
+        {
+            Debug.LogError("Error loading texture from base64 data");
+        }
+        yield break;
+    }
 
-            yield return request.SendWebRequest();
-
-            if (request.result == UnityWebRequest.Result.Success)
-            {
-                // Deserialize the JSON response
-                var response = JsonUtility.FromJson<StatusResponse>(request.downloadHandler.text);
-
-                // Decode the base64 image data
-                byte[] statusBytes = Convert.FromBase64String(response.StatusImage);
-                byte[] variationBytes = Convert.FromBase64String(response.VariationImage);
-
-                // Load the image
-                Texture2D statusTexture = new Texture2D(2, 2);
-                bool statusSuccess = statusTexture.LoadImage(statusBytes); // Use the decoded bytes
-                Texture2D variationTexture = new Texture2D(2, 2);
-                bool variationSuccess = variationTexture.LoadImage(variationBytes);
-
-                if (statusSuccess && variationSuccess)
-                {
-                    displayStatus.texture = statusTexture;
-                    displayVariation.texture = variationTexture;
-                    displaySummary.text = "내용 요약: "+response.SummaryText;
-                }
-                else
-                {
-                    Debug.LogError("Error loading image into texture.");
-                }
-            }
-            else
-            {
-                Debug.LogError(request.error);
-            }
+    void OnDestroy()
+    {
+        if (ws != null)
+        {
+            ws.Close();
         }
     }
 }

@@ -1,11 +1,11 @@
 using UnityEngine;
 using Photon.Voice;
 using System;
-using System.Net.Http;
 using System.Threading.Tasks;
 using System.Collections.Generic;
 using Photon.Voice.Unity;
 using System.Text;
+using WebSocketSharp;
 
 [RequireComponent(typeof(Recorder))]
 [DisallowMultipleComponent]
@@ -13,7 +13,7 @@ public class EJTransmitOutgoingAudio : VoiceComponent
 {
     private const int ChunkSize = 800; // The size of audio data chunks to send
     private List<float> currentChunk = new List<float>(ChunkSize);
-    private HttpClient client = new HttpClient();
+    private WebSocket ws;
     private string userId;
 
     public void Init(ulong userId)
@@ -21,6 +21,14 @@ public class EJTransmitOutgoingAudio : VoiceComponent
         string userIdString = userId.ToString();
         this.userId = userIdString.Substring(0, 4);
         Debug.Log($"XXX EJTransmitOutgoingAudio Init userId : {this.userId}");
+
+        // Initialize WebSocket
+        ws = new WebSocket(EJConfig.serverURL.Replace("http", "ws") + "/ws/audio_stream");
+        ws.OnOpen += (sender, e) => Debug.Log("WebSocket Opened");
+        ws.OnError += (sender, e) => Debug.LogError("WebSocket Error: " + e.Message);
+        ws.OnClose += (sender, e) => Debug.Log("WebSocket Closed");
+
+        ws.Connect();
     }
 
     // Called when a PhotonVoice is created and ready
@@ -50,21 +58,27 @@ public class EJTransmitOutgoingAudio : VoiceComponent
             float[] chunkToSend = currentChunk.ToArray();
 
             // Send chunk to server when we have enough data
-            Debug.Log("XXX Sending audio chunk."); // Debugging line
-            Task.Run(() => SendAudioChunkToServer(chunkToSend, this.userId));
-
+            if (ws.ReadyState == WebSocketState.Open)
+            {
+                Debug.Log("XXX Sending audio chunk."); // Debugging line
+                Task.Run(() => SendAudioChunkToWebSocket(chunkToSend, this.userId));
+            }
+            else
+            {
+                Debug.LogError("XXX Attempt to send data when WebSocket is not open. State: " + ws.ReadyState);
+            }
+            
             // Clear the current chunk so we can start filling it up again
             currentChunk.Clear();
         }
     }
 
-    // Method to send an audio data chunk and userId to the server
-    private async Task SendAudioChunkToServer(float[] chunk, string userId)
+    private void SendAudioChunkToWebSocket(float[] chunk, string userId)
     {
         try
         {
             byte[] chunkBytes = FloatArrayToByteArray(chunk);
-            long timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(); // Get current UTC timestamp in milliseconds
+            long timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
 
             AudioData data = new AudioData
             {
@@ -73,17 +87,12 @@ public class EJTransmitOutgoingAudio : VoiceComponent
                 Timestamp = timestamp
             };
             string jsonContent = JsonUtility.ToJson(data);
-            StringContent stringContent = new StringContent(jsonContent, Encoding.UTF8, "application/json");
 
-            HttpResponseMessage response = await client.PostAsync(EJConfig.serverURL + "/upload_audio", stringContent);
-            response.EnsureSuccessStatusCode();
-
-            string responseBody = await response.Content.ReadAsStringAsync();
-            Debug.Log($"XXX Audio chunk and userId successfully sent to server. Response: {responseBody}");
+            ws.Send(jsonContent);
         }
         catch (Exception e)
         {
-            Debug.LogError($"XXX Error sending audio chunk, userId, and timestamp: {e.Message}");
+            Debug.LogError("WebSocket Error Sending Data: " + e.Message);
         }
     }
 
@@ -112,5 +121,13 @@ public class EJTransmitOutgoingAudio : VoiceComponent
         }
 
         public void Dispose() { }
+    }
+
+    void OnDestroy()
+    {
+        if (ws != null)
+        {
+            ws.Close();
+        }
     }
 }

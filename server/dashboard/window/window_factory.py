@@ -4,13 +4,15 @@ from .basic_hat_status_window import BasicHatStatusWindow
 from .basic_hat_variation_window import BasicHatVariationWindow
 from .text_window import TextWindow
 from .plot_window import PlotWindow
+from .image_window import ImageWindow
 
 class WindowFactory:
     _window_type_to_class = {
     "basic_hat_status": BasicHatStatusWindow,
     "basic_hat_variation": BasicHatVariationWindow,
     "text": TextWindow,
-    "plot": PlotWindow
+    "plot": PlotWindow,
+    'image': ImageWindow
     }
 
     @staticmethod

@@ -38,22 +38,49 @@ class TextWindow(Window):
         
         # Starting y position based on top margin
         y = self.margins['top']
-        max_width = self.size[0] - self.margins['left'] - self.margins['right']
         
-        # Ensure self.text is a string
+        # Convert self.text to a string if it's not already
         text_str = self.text if isinstance(self.text, str) else '\n'.join(self.text)
 
-        # Split the text by newline and wrap each line
-        lines = text_str.split('\n')
-        wrapped_lines = [textwrap.fill(line, width=max_width) for line in lines]
+        # Wrap text based on pixel width, not character count
+        lines = self._wrap_text_to_pixels(text_str, font, self.size[0] - self.margins['left'] - self.margins['right'])
 
-        # Draw the text and update the y position for each line
-        for line in wrapped_lines:
-            for subline in line.split('\n'):
-                drawn_image.text((self.margins['left'], y), subline, font=font, fill=(0, 0, 0))
-                text_height = drawn_image.textbbox((0, 0), subline, font=font)[3]
-                y += text_height + self.line_spacing
-
-        y += self.margins['bottom']
+        # Draw the text
+        for line in lines:
+            drawn_image.text((self.margins['left'], y), line, font=font, fill=(0, 0, 0))
+            # Use textbbox to get the bounding box and calculate the height
+            text_bbox = drawn_image.textbbox((self.margins['left'], y), line, font=font)
+            text_height = text_bbox[3] - text_bbox[1]
+            y += text_height + self.line_spacing
 
         return img
+        
+
+    def _wrap_text_to_pixels(self, text, font, max_width):
+        """Wrap text based on the max pixel width."""
+        wrapped_lines = []
+        lines = text.split('\n')
+
+        # Create a dummy image and draw object to calculate text size
+        dummy_img = Image.new('RGB', (1, 1))
+        draw = ImageDraw.Draw(dummy_img)
+
+        for line in lines:
+            words = line.split()
+            wrapped_line = ""
+            for word in words:
+                # Check if adding the next word exceeds the max width
+                test_line = wrapped_line + ' ' + word if wrapped_line else word
+                # Use textbbox to get the bounding box and calculate the width
+                width = draw.textbbox((0, 0), test_line, font=font)[2]
+                if width <= max_width:
+                    wrapped_line = test_line
+                else:
+                    # If the line is not empty, store it and start a new line
+                    if wrapped_line:
+                        wrapped_lines.append(wrapped_line)
+                    wrapped_line = word
+            # Add the last line if it's not empty
+            if wrapped_line:
+                wrapped_lines.append(wrapped_line)
+        return wrapped_lines

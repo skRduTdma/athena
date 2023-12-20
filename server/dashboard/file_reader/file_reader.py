@@ -19,7 +19,7 @@ class FileReader(ABC, Publisher):
         return data
 
     @abstractmethod
-    def _file_to_dict(self) -> dict:
+    def _file_to_dict(self, file) -> dict:
         """
         Abstract method to read data from a file.
         Should be implemented by subclasses for specific file formats.
@@ -27,6 +27,6 @@ class FileReader(ABC, Publisher):
         pass
 
     def update(self):
-        data_to_publish = self.read_data()
+        data_to_publish = self.read_file()
         for key, data_to_publish in data_to_publish.items():
             self.publish(key, data_to_publish)

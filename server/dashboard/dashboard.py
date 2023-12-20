@@ -1,52 +1,31 @@
-from abc import ABC, abstractmethod
-from PIL import Image
-import io
-import matplotlib.pyplot as plt
+from .window_manager import WindowManager
+from .window import Window
+from .file_reader import FileReader
 
-class Dashboard(ABC):
-    def __init__(self, size = None):
-        self.size = size  # Size as a tuple (width, height)
+from .publisher import Publisher
+from .subscriber import Subscriber
 
-    def render(self):
-        output = self._render()
-        image = self._process_to_PIL_image(output)
+class Dashboard():
+    def __init__(self, size, save_path):
+        self.window_manager = WindowManager(size)
+        self.file_readers = []
+        self.save_path = save_path
 
-        if image.size != self.size:
-            image = image.resize(self.size)
+    def update(self):
+        for cur_file_reader in self.file_readers:
+            cur_file_reader.update()
+        
+        rendered_window = self.window_manager.render()
+        if self.save_path is not None:
+            rendered_window.save(self.save_path, format="PNG")
+        return rendered_window
 
-        # Convert the image back to PNG data
-        png_buffer = io.BytesIO()
-        image.save(png_buffer, format="PNG")
-        png_data = png_buffer.getvalue()
-        return png_data
-    
-    @abstractmethod
-    def _render(self):
-        """
-        Abstract method to create the dashboard content.
-        Should be implemented by subclasses to render specific dashboard types.
-        """
-        pass
+    def add_window(self, window: Window, relative_position: tuple, relative_size: tuple):
+        self.window_manager.add_window(window, relative_position, relative_size)
+        
+    def add_file_reader(self, file_reader: FileReader):
+        self.file_readers.append(file_reader)
 
-    @staticmethod
-    def _process_to_PIL_image(output):
-        """
-        Process the output from _render method and convert it to a PIL Image.
-        """
-        if isinstance(output, plt.Figure):
-            # Handle matplotlib figure
-            buffer = io.BytesIO()
-            output.savefig(buffer, format='png', bbox_inches='tight')
-            buffer.seek(0)
-            image = Image.open(buffer)
-        elif isinstance(output, Image.Image):
-            # Handle PIL Image
-            image = output
-        elif isinstance(output, bytes):
-            # Handle raw image data
-            buffer = io.BytesIO(output)
-            image = Image.open(buffer)
-        else:
-            raise TypeError("Unsupported render output type")
-
-        return image
+    @property
+    def windows(self):
+        return self.window_manager.windows

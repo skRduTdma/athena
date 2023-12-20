@@ -3,9 +3,9 @@ import textwrap
 from io import BytesIO
 from PIL import Image, ImageDraw, ImageFont
 
-from .data_driven_dashboard import DataDrivenDashboard
+from .dashboard import Dashboard
 
-class SimplePlotDashboard(DataDrivenDashboard):
+class SimplePlotDashboard(Dashboard):
     def __init__(self, size = None, key_to_attr={"data": "data"}):
         super().__init__(size, key_to_attr)
         self.data = None
@@ -26,18 +26,22 @@ class SimplePlotDashboard(DataDrivenDashboard):
         buffer.seek(0)
         return Image.open(buffer)
 
-class SimpleTextDashboard(DataDrivenDashboard):
+class SimpleTextDashboard(Dashboard):
     def __init__(self, size, key_to_attr={"text": "text"}):
         super().__init__(size, key_to_attr)
         self.text = ""
+        self.font_path = "dashboard/JalnanGothic/JalnanGothic.otf"
 
     def _render(self):
         img = Image.new('RGB', self.size, color=(255, 255, 255))
-        d = ImageDraw.Draw(img)
+        drawn_image = ImageDraw.Draw(img)
 
-        # Use a default font
-        font = ImageFont.load_default()
-
+        try:
+            font = ImageFont.truetype(self.font_path, 20)  # Adjust the size as needed
+            
+        except IOError:
+            font = ImageFont.load_default()
+            print("default font loaded")
         # Split the text into words
         words = self.text.split()
         lines = []
@@ -45,7 +49,7 @@ class SimpleTextDashboard(DataDrivenDashboard):
 
         for word in words[1:]:
             # Check if adding the next word exceeds the line width
-            if d.textlength(current_line + ' ' + word, font=font) > self.size[0]:
+            if drawn_image.textlength(current_line + ' ' + word, font=font) > self.size[0]:
                 lines.append(current_line)
                 current_line = word
             else:
@@ -53,7 +57,7 @@ class SimpleTextDashboard(DataDrivenDashboard):
         lines.append(current_line)
 
         # Calculate total height of text
-        line_height = d.textbbox((0, 0), lines[0], font=font)[3]
+        line_height = drawn_image.textbbox((0, 0), lines[0], font=font)[3]
         total_height = line_height * len(lines)
 
         # Starting y position to center the text vertically
@@ -61,11 +65,11 @@ class SimpleTextDashboard(DataDrivenDashboard):
 
         for line in lines:
             # Calculate x position to center the line
-            text_width = d.textlength(line, font=font)
+            text_width = drawn_image.textlength(line, font=font)
             x = (self.size[0] - text_width) / 2
 
             # Draw the line and update the y position
-            d.text((x, y), line, font=font, fill=(0, 0, 0))
+            drawn_image.text((x, y), line, font=font, fill=(0, 0, 0))
             y += line_height
 
         return img

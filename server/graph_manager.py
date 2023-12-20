@@ -44,9 +44,16 @@ class GraphManager:
             self.save_plot("hat_variation", uid, timestamp, hat_dict)
         else:  # contribution, novelty, relevance, workability
             pass
+        
+    #   Have to be refactored into genearlized function like:
+    #   def save_graph(metric, uid, timestamp):
+    #       json_path = get_file_path(uid, timestamp, metric)
+    #       and so on...
+    
 
     def save_plot(self, metric, uid, timestep, data):
         self.painter.metric = metric
         fig = self.painter.create_plot(data)
         file_path = get_file_path(uid, timestamp, metric)
         fig.savefig(file_path, **self.painter.get_saving_options())
+

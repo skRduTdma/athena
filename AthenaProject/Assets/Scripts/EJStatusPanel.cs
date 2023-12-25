@@ -58,15 +58,18 @@ public class EJStatusPanel : MonoBehaviour
 
             // Calculate the target position with offset from the head
             Vector3 targetPosition = jointHead.position + (mainCamera.transform.forward * distanceFromHead) + (Vector3.up * heightOffset);
+            targetPosition.y = 0.3f;
             // Smoothly transition to the target position
             transform.position = Vector3.Lerp(transform.position, targetPosition, Time.deltaTime * positionLerpRate);
 
-            // Determine the direction to look at, ideally towards the camera
-            Vector3 lookDirection = (transform.position - mainCamera.transform.position).normalized;
-            // Calculate the target rotation to look at the camera
-            Quaternion targetRotation = Quaternion.LookRotation(lookDirection, mainCamera.transform.up);
-            // Smoothly transition to the target rotation
-            transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, Time.deltaTime * rotationSlerpRate);
+            // Determine the direction to look at on the x,z plane, ideally towards the camera
+            Vector3 cameraPosition = mainCamera.transform.position;
+            cameraPosition.y = transform.position.y; // Ignore the y component for the look direction
+            Vector3 lookDirection = (targetPosition - cameraPosition).normalized;
+            Quaternion targetRotation = Quaternion.LookRotation(lookDirection, Vector3.up);
+
+            Quaternion tiltedTargetRotation = targetRotation * Quaternion.Euler(50f, 0f, 0f);
+            transform.rotation = Quaternion.Slerp(transform.rotation, tiltedTargetRotation, Time.deltaTime * rotationSlerpRate);
         }
 
         // Process messages if any are in the queue

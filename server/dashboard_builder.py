@@ -44,9 +44,6 @@ class DashboardBuilder:
         dashboard_image_path = dashboard_dir / f'dashboard_{formatted_timestr}.png'
         dashboard_dir.mkdir(parents=True, exist_ok=True)
 
-        dashboard_image = self.dashboard.update()
-        dashboard_image.save(dashboard_image_path, format="PNG")
-
         # Update dashboard and save image
         dashboard_image = self.dashboard.update()
         dashboard_image.save(dashboard_image_path, format="PNG")

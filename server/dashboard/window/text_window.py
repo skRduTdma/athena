@@ -13,6 +13,7 @@ class TextWindow(Window):
         self.font_size = 40
         self.margins = {'top': 10, 'left': 10, 'right': 10, 'bottom': 10}
         self.line_spacing = 5
+        self.text_color = (0, 0, 0)
         
         self.text = ""
         self._subscribing_keys = ["text"]
@@ -27,7 +28,7 @@ class TextWindow(Window):
 
     def _render(self):
         # Create an image with transparent background
-        img = Image.new('RGBA', self.size, color=(255, 255, 255, 255))
+        img = Image.new('RGBA', self.size, color=(0, 0, 0, 0))
         drawn_image = ImageDraw.Draw(img)
 
         try:
@@ -47,7 +48,7 @@ class TextWindow(Window):
 
         # Draw the text
         for line in lines:
-            drawn_image.text((self.margins['left'], y), line, font=font, fill=(0, 0, 0))
+            drawn_image.text((self.margins['left'], y), line, font=font, fill=self.text_color)
             # Use textbbox to get the bounding box and calculate the height
             text_bbox = drawn_image.textbbox((self.margins['left'], y), line, font=font)
             text_height = text_bbox[3] - text_bbox[1]
@@ -62,7 +63,7 @@ class TextWindow(Window):
         lines = text.split('\n')
 
         # Create a dummy image and draw object to calculate text size
-        dummy_img = Image.new('RGB', (1, 1))
+        dummy_img = Image.new('RGBA', (1, 1))
         draw = ImageDraw.Draw(dummy_img)
 
         for line in lines:

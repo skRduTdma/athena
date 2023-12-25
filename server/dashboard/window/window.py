@@ -25,17 +25,17 @@ class Window(Subscriber):
         if isinstance(image_source, plt.Figure):
             # Handle matplotlib figure
             buffer = io.BytesIO()
-            image_source.savefig(buffer, format='png', bbox_inches='tight')
+            image_source.savefig(buffer, format='png', bbox_inches='tight', transparent=True)
             buffer.seek(0)
-            image = Image.open(buffer)
+            image = Image.open(buffer).convert("RGBA")
             plt.close(image_source)
         elif isinstance(image_source, Image.Image):
             # Handle PIL Image
-            image = image_source
+            image = image_source.convert("RGBA")
         elif isinstance(image_source, bytes):
             # Handle raw image data
             buffer = io.BytesIO(image_source)
-            image = Image.open(buffer)
+            image = Image.open(buffer).convert("RGBA")
         else:
             raise TypeError("Unsupported render output type")
 

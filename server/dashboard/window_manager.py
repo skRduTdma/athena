@@ -22,12 +22,14 @@ class WindowManager():
         )
 
     def render(self) -> Image.Image:
-        full_image = Image.new('RGB', self.size)
+        full_image = Image.new('RGBA', self.size, (0, 0, 0, 0))
 
         for window, rel_pos, _ in self.windows:
             absolute_pos = self._get_absolute_position(rel_pos)
             window_image = window.render()
-            full_image.paste(window_image, absolute_pos)
+            if window_image.mode != 'RGBA':
+                window_image = window_image.convert('RGBA')
+            full_image.paste(window_image, absolute_pos, mask=window_image)
 
         return full_image
     

@@ -13,7 +13,7 @@ class FileReader(ABC, Publisher):
             raise FileNotFoundError("File {} does not exist".format(self.file_path))
         
         # Read data from path
-        with open(self.file_path, "r") as file:
+        with open(self.file_path, "r", encoding="utf-8") as file:
             data = self._file_to_dict(file)
         
         return data

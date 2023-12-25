@@ -64,8 +64,6 @@ def init_app(config):
                 status_request = StatusRequest.parse_raw(data)
                 user_id = status_request.UserId
                 websockets_manager.register_dashboard_socket(user_id, websocket)
-                dashboard = discussion_manager.get_encoded_image_from_path("status_test/radar_sample.png")
-                await websockets_manager.send_dashboard_update(user_id, dashboard)
         except Exception as e:
             logger.error(f"WebSocket Status Panel Error: {e}")
         finally:

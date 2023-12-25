@@ -132,13 +132,13 @@ class LLMManager:
                 self.discussion_manager.save_summary(
                     uid, self.llm_dict[metric][uid].response, timestamp
                 )
+                self.discussion_manager.save_graph(
+                    metric, uid, timestamp
+                )
 
             elif metric == "hat":
                 self.discussion_manager.save_metric(
                     metric, uid, self.llm_dict[metric][uid].response, timestamp
-                )
-                self.discussion_manager.save_graph(
-                    metric, uid, timestamp
                 )
 
     def get_response(self, metric, uid, col=""):

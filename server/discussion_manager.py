@@ -9,6 +9,7 @@ from datetime import datetime
 from stt_manager import STTManager
 from websockets_manager import websockets_manager
 from async_queue import async_queue
+from dashboard_builder import DashboardBuilder
 
 logging.basicConfig(level=logging.WARNING)
 logger = logging.getLogger(__name__)
@@ -23,6 +24,7 @@ class DiscussionManager:
         self.cur_mode = "withAthena"
         self.hat_order = ["Red", "White", "Green", "Yellow", "Black", "Blue"]
         self.stage_idx = 0
+        self.dashboard_build = DashboardBuilder()
 
     def make_new_dir(self, current_timestamp: int):
         new_dir_timestamp_str = self.get_formatted_timestr(
@@ -91,6 +93,26 @@ class DiscussionManager:
         with open(file_path, "w", encoding="utf=8") as file:
             file.write(response)
 
+    def save_graph(self, metric, uid, timestamp):
+        if metric == "summary":
+            uid_directory = self.current_dir / uid
+            dashboard = self.dashboard_build.get_encoded_dashboard(uid_directory, self.get_formatted_timestr(timestamp))
+            async_queue.enqueue_async_task(websockets_manager.send_dashboard_update(uid, dashboard))
+            
+        elif metric == "hat":
+            json_path = self.get_file_path(uid, timestamp, "hat")
+            formatted_timestr = self.get_formatted_timestr(timestamp)
+            hat_dict = self.ensure_json_file_and_load(json_path)
+            v = hat_dict[formatted_timestr]
+            self.save_hat_status(v, uid, timestamp)
+            self.save_hat_variations(hat_dict, uid, timestamp)
+
+        elif metric == "contribution":
+            pass
+
+        else:  # novelty, relevance, workability
+            pass
+
     def save_metric(self, metric, uid, response, timestamp):
         if metric == "hat":
             json_path = self.get_file_path(uid, timestamp, "hat")
@@ -117,21 +139,6 @@ class DiscussionManager:
         with open(transcript_path, "w", encoding="utf-8") as f:
             f.write(transcript)
         return transcript
-
-    def save_graph(self, metric, uid, timestamp):
-        if metric == "hat":
-            json_path = self.get_file_path(uid, timestamp, "hat")
-            formatted_timestr = self.get_formatted_timestr(timestamp)
-            hat_dict = self.ensure_json_file_and_load(json_path)
-            v = hat_dict[formatted_timestr]
-            self.save_hat_status(v, uid, timestamp)
-            self.save_hat_variations(hat_dict, uid, timestamp)
-
-        elif metric == "contribution":
-            pass
-
-        else:  # novelty, relevance, workability
-            pass
 
     def ensure_json_file_and_load(self, json_path):
         if not os.path.exists(json_path):

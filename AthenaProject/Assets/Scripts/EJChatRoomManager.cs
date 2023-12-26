@@ -10,29 +10,20 @@ using System.Collections.Generic;
 public class EJChatRoomManager : MonoBehaviourPunCallbacks
 {
     public string sampleAvatar = "sampleAvatar";
-
     public GameObject playerPrefab;
     public Transform startRigTransform;
-    public int playerNum;
-    public Transform[] playerSpawnPoints = new Transform[3];
+    public float spawnRadius = 4.0f;
+    private int maxPlayers = 3;
     private string localDeviceType;
-
-    private Dictionary<string, string> questToRift = new Dictionary<string, string>
-    {
-        {"7029027260462921", "5869914539778225"},
-        {"7133568729987433", "6651169064965211"},
-        {"6235306766569953", "6986317341420862"}
-    };
-
-    private Dictionary<string, string> riftToQuest = new Dictionary<string, string>
-    {
-        {"5869914539778225", "7029027260462921"},
-        {"6651169064965211", "7133568729987433"},
-        {"6986317341420862", "6235306766569953"}
-    };
+    bool[] spawnPointsAvailable = new bool[3];
 
     private void Awake()
     {
+        PhotonNetwork.AddCallbackTarget(this);
+        for (int i = 0; i < maxPlayers; i++)
+        {
+            spawnPointsAvailable[i] = false; // false means available
+        }
         try
         {
             Core.AsyncInitialize();
@@ -47,7 +38,6 @@ public class EJChatRoomManager : MonoBehaviourPunCallbacks
         }
     }
 
-    // Called when the Meta Quest Platform completes the async entitlement check request and a result is available.
     void EntitlementCallback(Message msg)
     {
         if (msg.IsError) // User failed entitlement check
@@ -119,15 +109,16 @@ public class EJChatRoomManager : MonoBehaviourPunCallbacks
         Debug.Log("XXX OnJoinedRoom");
         base.OnJoinedRoom();
 
-        // Using PlayerCount as suggested
-        playerNum = PhotonNetwork.CurrentRoom.PlayerCount - 1;
-        Transform targetTransform = playerNum < playerSpawnPoints.Length ?
-            playerSpawnPoints[playerNum].transform :
-            playerSpawnPoints[0].transform;
-
         Debug.Log("XXX SpawnPlayer");
-        GameObject playerObj = PhotonNetwork.Instantiate(playerPrefab.name, targetTransform.position, targetTransform.rotation);
-        startRigTransform.gameObject.SetActive(false);
+        int spawnIndex = DetermineSpawnIndex();
+        Debug.Log($"XXX Determined spawn index: {spawnIndex}");
+
+        AllocatePlayerSpawn(PhotonNetwork.LocalPlayer.ActorNumber, spawnIndex);
+        PhotonNetwork.LocalPlayer.SetCustomProperties(new ExitGames.Client.Photon.Hashtable { { "spawnIndex", spawnIndex } });
+
+        Vector3 spawnPosition = CalculateSpawnPosition(spawnIndex);
+        Quaternion spawnRotation = Quaternion.LookRotation(Vector3.zero - spawnPosition);
+        GameObject playerObj = PhotonNetwork.Instantiate(playerPrefab.name, spawnPosition, spawnRotation);
 
         // Fetch and set the UserId after spawning the player
         Users.GetLoggedInUser().OnComplete(message =>
@@ -136,7 +127,7 @@ public class EJChatRoomManager : MonoBehaviourPunCallbacks
             {
                 ulong _userId = message.Data.ID;
                 Debug.Log("XXX User ID " + _userId.ToString());
-                localDeviceType = riftToQuest.ContainsKey(_userId.ToString()) ? "Rift" : "Quest";
+                localDeviceType = EJConfig.riftToQuest.ContainsKey(_userId.ToString()) ? "Rift" : "Quest";
 
                 // Set the User ID with a unique key based on player number
                 ExitGames.Client.Photon.Hashtable props = new ExitGames.Client.Photon.Hashtable
@@ -165,13 +156,78 @@ public class EJChatRoomManager : MonoBehaviourPunCallbacks
         }
     }
 
+    private int DetermineSpawnIndex()
+    {
+        for (int i = 0; i < spawnPointsAvailable.Length; i++)
+        {
+            if (!spawnPointsAvailable[i]) // If the spawn point is available
+            {
+                return i;
+            }
+        }
+        return -1; // No available spawn index found
+    }
+
+    private void AllocatePlayerSpawn(int actorNumber, int spawnIndex)
+    {
+        if (spawnIndex < 0 || spawnIndex >= maxPlayers)
+        {
+            Debug.LogError("Invalid spawn index. Cannot allocate spawn point.");
+            return;
+        }
+
+        // Retrieve the current spawn points availability array from the room properties
+        int[] spawnPointsTaken = PhotonNetwork.CurrentRoom.CustomProperties["spawnPointsAvailable"] as int[] ?? new int[maxPlayers];
+
+        // Check if the spawn point is already taken
+        if (spawnPointsTaken[spawnIndex] != 1)
+        {
+            spawnPointsTaken[spawnIndex] = 1; // Mark the spawn point as taken
+            PhotonNetwork.CurrentRoom.SetCustomProperties(new ExitGames.Client.Photon.Hashtable { { "spawnPointsAvailable", spawnPointsTaken } });
+        }
+        else
+        {
+            Debug.LogError($"Spawn index {spawnIndex} is already taken.");
+            return;
+        }
+    }
+
+    Vector3 CalculateSpawnPosition(int spawnIndex)
+    {
+        float angle = 360.0f / maxPlayers * spawnIndex;
+        float radian = angle * Mathf.Deg2Rad; // Convert to radians
+        Vector3 center = Vector3.zero; // Assuming the center is at (0,0,0)
+
+        // Calculate spawn position
+        float x = center.x + spawnRadius * Mathf.Cos(radian);
+        float z = center.z + spawnRadius * Mathf.Sin(radian);
+        return new Vector3(x, 0, z); // Assuming y is always 0 for a bird's eye view
+    }
+
     public override void OnPlayerEnteredRoom(Player newPlayer)
     {
         Debug.Log("XXX Player Entered");
         base.OnPlayerEnteredRoom(newPlayer);
 
-        // Setup for the new player
         StartCoroutine(SetupAvatarForPlayer(newPlayer));
+    }
+
+    public override void OnPlayerLeftRoom(Player otherPlayer)
+    {
+        base.OnPlayerLeftRoom(otherPlayer);
+
+        object playerSpawnIndex;
+        if (otherPlayer.CustomProperties.TryGetValue("spawnIndex", out playerSpawnIndex))
+        {
+            int index = (int)playerSpawnIndex;
+            if (index >= 0 && index < maxPlayers)
+            {
+                spawnPointsAvailable[index] = false; // Mark the spawn point as available again
+                // Update the room properties
+                int[] spawnPointsTaken = Array.ConvertAll(spawnPointsAvailable, b => b ? 1 : 0);
+                PhotonNetwork.CurrentRoom.SetCustomProperties(new ExitGames.Client.Photon.Hashtable { { "spawnPointsAvailable", spawnPointsTaken } });
+            }
+        }
     }
 
     private IEnumerator SetupAvatarForPlayer(Player player)
@@ -196,7 +252,7 @@ public class EJChatRoomManager : MonoBehaviourPunCallbacks
             if (player.CustomProperties.ContainsKey("UserId"))
             {
                 string userIdStr = player.CustomProperties["UserId"] as string;
-                userIdStr = ConvertUserIdByDeviceType(userIdStr);
+                userIdStr = EJConfig.ConvertUserIdByDeviceType(localDeviceType, userIdStr);
                 if (ulong.TryParse(userIdStr, out ulong userId))
                 {
                     Debug.Log("XXX New Player's User ID: " + userId);
@@ -240,22 +296,5 @@ public class EJChatRoomManager : MonoBehaviourPunCallbacks
             }
         }
         return null; // Not found
-    }
-
-    public string ConvertUserIdByDeviceType(string userId)
-    {
-        Debug.Log("XXX localDeviceType: " + localDeviceType);
-        if (localDeviceType == "Quest" && riftToQuest.ContainsKey(userId))
-        {
-            Debug.Log("XXX riftToQuest: " + riftToQuest[userId]);
-            return riftToQuest[userId];
-        }
-        else if (localDeviceType == "Rift" && questToRift.ContainsKey(userId))
-        {
-            Debug.Log("XXX questToRift: " + questToRift[userId]);
-            return questToRift[userId];
-        }
-
-        return userId;
     }
 }

@@ -134,8 +134,11 @@ PlayerSettings:
     16:10: 1
     16:9: 1
     Others: 1
-  bundleVersion: 0.2.5
-  preloadedAssets: []
+  bundleVersion: 0.2.8
+  preloadedAssets:
+  - {fileID: 5668880665593022156, guid: 8f612eb770bd36844977289da36b8dd1, type: 2}
+  - {fileID: 3380844782235799568, guid: e0a5f09cabcc47647ba440284846acb4, type: 2}
+  - {fileID: 11400000, guid: 872b08d2546032c4b819bdf5fab66b6e, type: 2}
   metroInputSource: 0
   wsaTransparentSwapchain: 0
   m_HolographicPauseOnTrackingLoss: 1
@@ -161,7 +164,7 @@ PlayerSettings:
     iPhone: 0
     tvOS: 0
   overrideDefaultApplicationIdentifier: 1
-  AndroidBundleVersionCode: 14
+  AndroidBundleVersionCode: 17
   AndroidMinSdkVersion: 23
   AndroidTargetSdkVersion: 32
   AndroidPreferredInstallLocation: 0

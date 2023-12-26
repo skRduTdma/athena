@@ -1,8 +1,34 @@
 using System;
+using System.Collections.Generic;
 
 public static class EJConfig
 {
     public static string serverURL = "http://147.46.219.130:8000";
+    public static Dictionary<string, string> questToRift = new Dictionary<string, string>
+    {
+        {"7029027260462921", "5869914539778225"},
+        {"7133568729987433", "6651169064965211"},
+        {"6235306766569953", "6986317341420862"}
+    };
+    public static Dictionary<string, string> riftToQuest = new Dictionary<string, string>
+    {
+        {"5869914539778225", "7029027260462921"},
+        {"6651169064965211", "7133568729987433"},
+        {"6986317341420862", "6235306766569953"}
+    };
+    public static string ConvertUserIdByDeviceType(string localDeviceType, string userId)
+    {
+        if (localDeviceType == "Quest" && riftToQuest.ContainsKey(userId))
+        {
+            return riftToQuest[userId];
+        }
+        else if (localDeviceType == "Rift" && questToRift.ContainsKey(userId))
+        {
+            return questToRift[userId];
+        }
+
+        return userId;
+    }
 }
 
 [Serializable]

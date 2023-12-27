@@ -15,15 +15,11 @@ public class EJChatRoomManager : MonoBehaviourPunCallbacks
     public float spawnRadius = 4.0f;
     private int maxPlayers = 3;
     private string localDeviceType;
-    bool[] spawnPointsAvailable = new bool[3];
+    int[] spawnPointsTaken = new int[3];
 
     private void Awake()
     {
         PhotonNetwork.AddCallbackTarget(this);
-        for (int i = 0; i < maxPlayers; i++)
-        {
-            spawnPointsAvailable[i] = false; // false means available
-        }
         try
         {
             Core.AsyncInitialize();
@@ -158,9 +154,11 @@ public class EJChatRoomManager : MonoBehaviourPunCallbacks
 
     private int DetermineSpawnIndex()
     {
-        for (int i = 0; i < spawnPointsAvailable.Length; i++)
+        // Retrieve the current spawn points availability array from the room properties
+        spawnPointsTaken = PhotonNetwork.CurrentRoom.CustomProperties["spawnPointsTaken"] as int[] ?? new int[maxPlayers];
+        for (int i = 0; i < spawnPointsTaken.Length; i++)
         {
-            if (!spawnPointsAvailable[i]) // If the spawn point is available
+            if (spawnPointsTaken[i] == 0) // If the spawn point is available
             {
                 return i;
             }
@@ -176,14 +174,11 @@ public class EJChatRoomManager : MonoBehaviourPunCallbacks
             return;
         }
 
-        // Retrieve the current spawn points availability array from the room properties
-        int[] spawnPointsTaken = PhotonNetwork.CurrentRoom.CustomProperties["spawnPointsAvailable"] as int[] ?? new int[maxPlayers];
-
         // Check if the spawn point is already taken
         if (spawnPointsTaken[spawnIndex] != 1)
         {
             spawnPointsTaken[spawnIndex] = 1; // Mark the spawn point as taken
-            PhotonNetwork.CurrentRoom.SetCustomProperties(new ExitGames.Client.Photon.Hashtable { { "spawnPointsAvailable", spawnPointsTaken } });
+            PhotonNetwork.CurrentRoom.SetCustomProperties(new ExitGames.Client.Photon.Hashtable { { "spawnPointsTaken", spawnPointsTaken } });
         }
         else
         {
@@ -222,10 +217,8 @@ public class EJChatRoomManager : MonoBehaviourPunCallbacks
             int index = (int)playerSpawnIndex;
             if (index >= 0 && index < maxPlayers)
             {
-                spawnPointsAvailable[index] = false; // Mark the spawn point as available again
-                // Update the room properties
-                int[] spawnPointsTaken = Array.ConvertAll(spawnPointsAvailable, b => b ? 1 : 0);
-                PhotonNetwork.CurrentRoom.SetCustomProperties(new ExitGames.Client.Photon.Hashtable { { "spawnPointsAvailable", spawnPointsTaken } });
+                this.spawnPointsTaken[index] = 0; // Mark the spawn point as available
+                PhotonNetwork.CurrentRoom.SetCustomProperties(new ExitGames.Client.Photon.Hashtable { { "spawnPointsTaken", spawnPointsTaken } });
             }
         }
     }

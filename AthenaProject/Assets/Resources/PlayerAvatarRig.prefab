@@ -1176,6 +1176,7 @@ MonoBehaviour:
   mainCamera: {fileID: 1199009809696669615}
   displayStatus: {fileID: 2277589646062365064}
   recommPanels: {fileID: 3147881384190055763}
+  jointHead: {fileID: 0}
 --- !u!1 &8694130720040353314
 GameObject:
   m_ObjectHideFlags: 0

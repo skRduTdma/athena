@@ -12,14 +12,13 @@ public class EJChatRoomManager : MonoBehaviourPunCallbacks
     public string sampleAvatar = "sampleAvatar";
     public GameObject playerPrefab;
     public Transform startRigTransform;
-    public float spawnRadius = 4.0f;
+    public float spawnRadius = 3f;
     private int maxPlayers = 3;
     private string localDeviceType;
     int[] spawnPointsTaken = new int[3];
 
     private void Awake()
     {
-        PhotonNetwork.AddCallbackTarget(this);
         try
         {
             Core.AsyncInitialize();

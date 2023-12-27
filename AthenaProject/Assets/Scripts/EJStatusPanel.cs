@@ -15,9 +15,9 @@ public class EJStatusPanel : MonoBehaviour
     // UI Panel Positioning and Following Effect
     Transform jointHead = null;
     float distanceFromHead = 3f; // Distance forward from the head
-    float heightOffset = -0.5f; // Height above the head
     float positionLerpRate = 1.5f; // Speed at which the UI position updates
     float rotationSlerpRate = 3f; // Speed at which the UI rotation updates
+    float dashboardFixedHeight = 0.3f;
 
     private string userId;
     private ConcurrentQueue<string> messageQueue = new ConcurrentQueue<string>();
@@ -54,18 +54,12 @@ public class EJStatusPanel : MonoBehaviour
             AssignJointHeadTransform();
         else
         {
-            Camera mainCamera = Camera.main;
-
             // Calculate the target position with offset from the head
-            Vector3 targetPosition = jointHead.position + (mainCamera.transform.forward * distanceFromHead) + (Vector3.up * heightOffset);
-            targetPosition.y = 0.3f;
-            // Smoothly transition to the target position
+            Vector3 targetPosition = jointHead.position + (jointHead.up * distanceFromHead);
+            targetPosition.y = dashboardFixedHeight;
             transform.position = Vector3.Lerp(transform.position, targetPosition, Time.deltaTime * positionLerpRate);
 
-            // Determine the direction to look at on the x,z plane, ideally towards the camera
-            Vector3 cameraPosition = mainCamera.transform.position;
-            cameraPosition.y = transform.position.y; // Ignore the y component for the look direction
-            Vector3 lookDirection = (targetPosition - cameraPosition).normalized;
+            Vector3 lookDirection = (targetPosition - jointHead.position).normalized;
             Quaternion targetRotation = Quaternion.LookRotation(lookDirection, Vector3.up);
 
             Quaternion tiltedTargetRotation = targetRotation * Quaternion.Euler(50f, 0f, 0f);

@@ -64,9 +64,13 @@ class LLMManager:
 
         for metric in self.metric_list:
             self.llm_dict[metric] = {}
-            if metric == "hat" or metric == "summary":
+            if metric == "hat" :
                 for uid in uid_list:
                     self.llm_dict[metric][uid] = MyLLM(api_key, metric, uid, topic)
+            elif metric == "summary" :
+                for uid in uid_list:
+                    self.llm_dict[metric][uid] = MyLLM(api_key, metric, uid, topic)
+                self.llm_dict[metric]["group"] = MyLLM(api_key, metric, "group", topic)
             elif metric == "disqual":
                 self.llm_dict[metric]["group"] = MyLLM(api_key, metric, "group", topic)
             elif metric == "recommend":
@@ -79,6 +83,12 @@ class LLMManager:
         if uid == "group":
             for metric in self.metric_list:
                 if metric == "disqual":
+                    self.llm_dict[metric][uid].thread = threading.Thread(
+                        target=self.update_inference,
+                        args=(dialogue, metric, uid, timestamp),
+                    )
+                    self.llm_dict[metric][uid].thread.start()
+                elif metric == "summary":
                     self.llm_dict[metric][uid].thread = threading.Thread(
                         target=self.update_inference,
                         args=(dialogue, metric, uid, timestamp),

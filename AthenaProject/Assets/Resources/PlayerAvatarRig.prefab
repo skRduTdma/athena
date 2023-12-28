@@ -99,8 +99,8 @@ Camera:
   m_GameObject: {fileID: 1199009809696669613}
   m_Enabled: 1
   serializedVersion: 2
-  m_ClearFlags: 2
-  m_BackGroundColor: {r: 0.443681, g: 0.77054447, b: 0.9716981, a: 0}
+  m_ClearFlags: 1
+  m_BackGroundColor: {r: 1, g: 1, b: 1, a: 0}
   m_projectionMatrixMode: 1
   m_GateFitMode: 2
   m_FOVAxisMode: 0
@@ -1176,7 +1176,6 @@ MonoBehaviour:
   mainCamera: {fileID: 1199009809696669615}
   displayStatus: {fileID: 2277589646062365064}
   recommPanels: {fileID: 3147881384190055763}
-  jointHead: {fileID: 0}
 --- !u!1 &8694130720040353314
 GameObject:
   m_ObjectHideFlags: 0

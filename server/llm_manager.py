@@ -124,6 +124,9 @@ class LLMManager:
                     )
         self.llm_dict["recommend"][uid][col].thread.start()
 
+    def reset_summary(self, uid):
+        self.llm_dict["summary"][uid].memory.clear()
+
     def update_inference(self, dialogue, metric, uid, timestamp, col=""):
         if metric == "recommend":
             rr = self.llm_dict[metric][uid][col].llm_chain.predict(chat_summary=self.get_response("summary",uid),topic=self.topic)

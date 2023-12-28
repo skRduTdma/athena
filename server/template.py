@@ -44,7 +44,7 @@ Human: {human_input}
 Chatbot:
 """
 
-tem_summary = """I'll give you a dialogue.
+tem_summary = """I'll give you a previous summary of brainstorming and current dialogue.
 You have to summarize the dialogue in Korean.
 Summarize the context within three sentences.
 This is the first-person recording of the discussion.

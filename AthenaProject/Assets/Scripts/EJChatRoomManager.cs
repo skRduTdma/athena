@@ -114,6 +114,7 @@ public class EJChatRoomManager : MonoBehaviourPunCallbacks
         Vector3 spawnPosition = CalculateSpawnPosition(spawnIndex);
         Quaternion spawnRotation = Quaternion.LookRotation(Vector3.zero - spawnPosition);
         GameObject playerObj = PhotonNetwork.Instantiate(playerPrefab.name, spawnPosition, spawnRotation);
+        startRigTransform.gameObject.SetActive(false);
 
         // Fetch and set the UserId after spawning the player
         Users.GetLoggedInUser().OnComplete(message =>

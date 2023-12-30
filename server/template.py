@@ -1,3 +1,65 @@
+tem_idea = """I'll give you parts of a brainstorming conversation about {topic} in Korean.
+Please organize and show the ideas presented in this part of the conversation.
+Do not suggest new ideas, just summarize the ones mentioned in the conversation.
+Since the conversation is arbitrarily cut, some sentences might be incomplete.
+But as I continue to send the parts, please consider the interrupted parts in your organization of ideas.
+Summarize each idea in about one line in Korean and do not print anything other than the idea summaries.
+Also, do not print anything that's not about {topic}.
+If there's no idea about {topic}, then just print None.
+If there are more than two ideas, then print in multiple lines.
+Do not number the ideas.
+
+Here's the example for topic water conservation method
+ex) 변기에 벽돌을 넣어 물 사용량 감소.
+설거지나 빨래를 한 번에 많이 하는 것이 물 절약에 도움이 된다는 의견.
+
+{chat_history_idea}
+Human: {human_input}
+Chatbot:
+"""
+
+tem_pros = """
+I'll give you parts of a brainstorming conversation about {topic} in Korean.
+Please organize and show the ideas presented in this part of the conversation.
+Do not suggest new ideas, just summarize the ones mentioned in the conversation.
+Since the conversation is arbitrarily cut, some sentences might be incomplete.
+But as I continue to send the parts, please consider the interrupted parts in your organization of ideas.
+Summarize each idea in about one line in Korean and do not print anything other than the idea summaries.
+Also, do not print anything that's not about {topic}.
+If there's no idea about {topic}, then just print None.
+If there are more than two ideas, then print in multiple lines.
+Do not number the ideas.
+
+Here's the example for topic water conservation method
+ex) 변기에 벽돌을 넣어 물 사용량 감소.
+설거지나 빨래를 한 번에 많이 하는 것이 물 절약에 도움이 된다는 의견.
+
+{chat_history_idea}
+Human: {human_input}
+Chatbot:
+"""
+
+tem_cons = """
+I'll give you parts of a brainstorming conversation about {topic} in Korean.
+Please organize and show the ideas presented in this part of the conversation.
+Do not suggest new ideas, just summarize the ones mentioned in the conversation.
+Since the conversation is arbitrarily cut, some sentences might be incomplete.
+But as I continue to send the parts, please consider the interrupted parts in your organization of ideas.
+Summarize each idea in about one line in Korean and do not print anything other than the idea summaries.
+Also, do not print anything that's not about {topic}.
+If there's no idea about {topic}, then just print None.
+If there are more than two ideas, then print in multiple lines.
+Do not number the ideas.
+
+Here's the example for topic water conservation method
+ex) 변기에 벽돌을 넣어 물 사용량 감소.
+설거지나 빨래를 한 번에 많이 하는 것이 물 절약에 도움이 된다는 의견.
+
+{chat_history_idea}
+Human: {human_input}
+Chatbot:
+"""
+
 tem_hat = """I'll give you a dialogue.
 You have to estimate the dialogue including dialogue you got before.
 There are six criterias which are red, white, blue, green, black and yellow.
